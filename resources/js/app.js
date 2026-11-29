@@ -753,36 +753,39 @@ if (canvasViewport && canvasStage && (canvasImage || canvasPdf)) {
 
 
 // =========================================================
-// STEP 1 — PROCERT CHAT NOTIFICATION
+// STEP 1 — TEMPLATE UPLOAD NOTIFICATION
 // =========================================================
 
-const procertNotification = document.querySelector(
-    '[data-procert-notification]'
+const templateUploadToast = document.querySelector(
+    '[data-template-upload-toast]'
 );
 
-if (procertNotification) {
-    const closeButton = procertNotification.querySelector(
-        '[data-notification-close]'
+if (templateUploadToast) {
+    const closeButton = templateUploadToast.querySelector(
+        '[data-close-template-upload-toast]'
     );
 
     let notificationTimer;
 
-    const closeNotification = () => {
-        if (!procertNotification.isConnected) return;
+    const dismissTemplateToast = () => {
+        if (!templateUploadToast.isConnected) return;
 
         window.clearTimeout(notificationTimer);
 
-        procertNotification.classList.add('is-hiding');
+        templateUploadToast.classList.add('is-hiding');
 
         window.setTimeout(() => {
-            procertNotification.remove();
-        }, 260);
+            templateUploadToast.remove();
+        }, 350);
     };
 
-    closeButton?.addEventListener('click', closeNotification);
+    closeButton?.addEventListener(
+        'click',
+        dismissTemplateToast
+    );
 
     notificationTimer = window.setTimeout(
-        closeNotification,
+        dismissTemplateToast,
         5000
     );
 }

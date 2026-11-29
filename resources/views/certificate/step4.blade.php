@@ -701,31 +701,133 @@
 
         // NOMOR SERTIFIKAT
         function buildNumber() {
-            const fields = Array.isArray(numberSettings.fields) ? numberSettings.fields : [];
-            const month = Number(numberSettings.month);
-            const sequenceNumber = Number(numberSettings.start_number || 1) + currentIndex;
+            const fields = Array.isArray(numberSettings.fields)
+                ? numberSettings.fields
+                : [];
 
-            const monthNames = {{ Illuminate\Support\Js::from($monthNames) }};
+            if (!fields.length) return '';
+            const today = new Date();
+            const globalMonth = Number(numberSettings.month);
+            const globalYear = Number(numberSettings.year);
 
-            // Step 4 hanya merender bagian yang benar-benar dibuat di Step 3.
-            // Tidak ada lagi format default/hardcoded universitas.
-            if (fields.length === 0) return '';
+            function toRoman(number) {
+                const map = [
+                    [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+                    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+                    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+                ];
+
+                if (!Number.isInteger(number) || number < 1 || number > 3999) {
+                    return String(number);
+                }
+
+                let result = '';
+
+                for (const [value, symbol] of map) {
+                    while (number >= value) {
+                        result += symbol;
+                        number -= value;
+                    }
+                }
+                return result;
+            }
+
+            function formatNumber(value, style, padding = 3) {
+                if (style === 'padded') {
+                    return String(value).padStart(padding, '0');
+                }
+
+                if (style === 'roman_upper' || style === 'roman_lower') {
+                    const roman = toRoman(value);
+                    return style === 'roman_lower'
+                        ? roman.toLowerCase()
+                        : roman;
+                }
+
+                return String(value);
+            }
+
+            function ordinal(value) {
+                const lastTwo = value % 100;
+
+                if (lastTwo >= 11 && lastTwo <= 13) {
+                    return `${value}th`;
+                }
+
+                return `${value}${({1:'st',2:'nd',3:'rd'}[value % 10] || 'th')}`;
+            }
 
             const values = fields.map(field => {
+                const config = field.config || {};
+
                 switch (field.type) {
-                    case 'number':
-                        return String(sequenceNumber).padStart(3, '0');
-                    case 'month':
-                        return String(month);
-                    case 'roman_month':
-                        return romanMonths[month] || '';
-                    case 'month_name':
-                        return monthNames[month] || '';
-                    case 'year':
-                        return String(numberSettings.year || '');
                     case 'text':
+                    case 'code':
+                        return String(config.value ?? field.value ?? '');
+
+                    case 'number': {
+                        const number = Number(config.start || 1) + currentIndex;
+
+                        return formatNumber(
+                            number,
+                            config.style || 'plain',
+                            Number(config.padding || 3)
+                        );
+                    }
+
+                    case 'month': {
+                        const month = config.mode === 'auto'
+                            ? globalMonth
+                            : Number(config.month);
+
+                        if (config.style === 'roman_upper') {
+                            return romanMonths[month] || '';
+                        }
+
+                        if (config.style === 'roman_lower') {
+                            return (romanMonths[month] || '').toLowerCase();
+                        }
+
+                        if (config.style === 'month_name') {
+                            return monthNames[month - 1] || '';
+                        }
+
+                        return String(month);
+                    }
+
+                    case 'date': {
+                        const day = config.mode === 'auto'
+                            ? today.getDate()
+                            : Number(config.date);
+
+                        if (!day) return '';
+                        if (config.style === 'ordinal') {
+                            return ordinal(day);
+                        }
+
+                        if (config.style === 'padded') {
+                            return String(day).padStart(2, '0');
+                        }
+
+                        return String(day);
+                    }
+
+                    case 'year':
+                        return String(
+                            config.mode === 'auto'
+                                ? globalYear
+                                : config.year
+                        );
+
+                    // Legacy compatibility
+                    case 'roman_month':
+                        return romanMonths[globalMonth] || '';
+
+                    case 'month_name':
+                        return monthNames[globalMonth - 1] || '';
+
                     default:
-                        return String(field.value ?? '');
+                        return String(config.value ?? field.value ?? '');
                 }
             });
 

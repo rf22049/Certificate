@@ -22,24 +22,29 @@
         >
     </a>
 
+    {{-- STEP 1 — TEMPLATE NOTIFICATION --}}
     @if (($template ?? false) && session('template_toast'))
         <div
-            class="procert-notification"
-            data-procert-notification
+            class="template-upload-toast"
             role="status"
             aria-live="polite"
+            data-template-upload-toast
         >
-            <div class="procert-notification-bubble">
-                <p>{{ session('template_toast') }}</p>
+            <span class="template-upload-toast-icon" aria-hidden="true">
+                ✓
+            </span>
 
-                <span class="procert-notification-time">Just now</span>
+            <div class="template-upload-toast-content">
+                <strong>{{ __('Template ready') }}</strong>
+
+                <p>{{ session('template_toast') }}</p>
             </div>
 
             <button
                 type="button"
-                class="procert-notification-close"
-                data-notification-close
+                class="template-upload-toast-close"
                 aria-label="{{ __('Close notification') }}"
+                data-close-template-upload-toast
             >
                 &times;
             </button>

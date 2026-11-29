@@ -129,18 +129,95 @@ class CertificateNumberController extends Controller
         }
 
         $decodedFields = json_decode((string) $request->input('fields', '[]'), true);
-        $request->merge(['fields' => is_array($decodedFields) ? $decodedFields : []]);
+        $decodedFields = is_array($decodedFields)? $decodedFields: [];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Normalize Manual Date Configuration
+        |--------------------------------------------------------------------------
+        |
+        | New format:
+        | config.date = integer day (1-31)
+        |
+        | Legacy format:
+        | config.date = YYYY-MM-DD
+        |
+        | Empty values are normalized to null so Laravel's nullable
+        | validation can accept automatic date configurations.
+        |
+        */
+
+        foreach ($decodedFields as &$field) {
+            if (!is_array($field)) {
+                continue;
+            }
+
+            $field['config'] = is_array($field['config'] ?? null)
+                ? $field['config']
+                : [];
+            $dateValue = $field['config']['date'] ?? null;
+
+
+            // Empty manual date.
+            if ($dateValue === '') {
+                $field['config']['date'] = null;
+                continue;
+            }
+
+            // Convert legacy ISO date into day only.
+            if (
+                is_string($dateValue) &&
+                preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateValue) === 1
+            ) {
+                $field['config']['date'] = (int) substr(
+                    $dateValue, 8, 2
+                );
+            }
+        }
+
+        unset($field);
+
+
+        $request->merge([
+            'fields' => $decodedFields,
+        ]);
 
         $validated = $request->validate([
             'year' => ['required', 'integer', 'between:2000,2100'],
             'month' => ['required', 'integer', 'between:1,12'],
             'start_number' => ['required', 'integer', 'min:1', 'max:4294967295'],
+
             'format_name' => ['nullable', 'string', 'max:120'],
             'separator' => ['nullable', 'string', 'max:20'],
+
             'fields' => ['required', 'array', 'min:1', 'max:12'],
+            'fields.*.id' => ['required', 'string', 'max:80'],
             'fields.*.label' => ['required', 'string', 'max:80'],
-            'fields.*.type' => ['required', 'in:text,number,month,roman_month,month_name,year'],
-            'fields.*.value' => ['nullable', 'string', 'max:120'],
+
+            'fields.*.type' => [
+                'required',
+                'in:text,code,number,month,date,year',
+            ],
+
+            'fields.*.rememberValue' => [
+                'nullable',
+                'boolean',
+            ],
+
+            'fields.*.config' => ['required', 'array'],
+
+            'fields.*.config.value' => ['nullable', 'string', 'max:120'],
+            'fields.*.config.mode' => ['nullable', 'in:auto,manual'],
+            'fields.*.config.style' => [
+                'nullable',
+                'in:plain,padded,roman_upper,roman_lower,ordinal,numeric,month_name',
+            ],
+            'fields.*.config.start' => ['nullable', 'integer', 'min:1', 'max:4294967295'],
+            'fields.*.config.padding' => ['nullable', 'integer', 'between:1,10'],
+            'fields.*.config.month' => ['nullable', 'integer', 'between:1,12'],
+            'fields.*.config.date' => ['nullable', 'integer', 'between:1,31',],
+            'fields.*.config.year' => ['nullable', 'integer', 'between:2000,2100'],
         ]);
 
         $selectedYear = (int) $validated['year'];
@@ -184,7 +261,7 @@ class CertificateNumberController extends Controller
             'month' => (int) $validated['month'],
             'start_number' => $startNumber,
             'fields' => $fields,
-            'separator' => (string) ($validated['separator'] ?? '/'),
+            'separator' => (string) ($validated['separator'] ?? ' '),
             'format_name' => (string) ($validated['format_name'] ?? __('Untitled Format')),
         ]);
 
@@ -201,21 +278,125 @@ class CertificateNumberController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'separator' => ['nullable', 'string', 'max:20'],
+
             'fields' => ['required', 'array', 'min:1', 'max:12'],
+            'fields.*.id' => ['required', 'string', 'max:80'],
             'fields.*.label' => ['required', 'string', 'max:80'],
-            'fields.*.type' => ['required', 'in:text,number,month,roman_month,month_name,year'],
-            'fields.*.value' => ['nullable', 'string', 'max:120'],
+
+            'fields.*.type' => [
+                'required',
+                'in:text,code,number,month,date,year',
+            ],
+
+            'fields.*.rememberValue' => [
+                'nullable',
+                'boolean',
+            ],
+
+            'fields.*.config' => ['required', 'array'],
+
+            'fields.*.config.value' => [
+                'nullable',
+                'string',
+                'max:120',
+            ],
+
+            'fields.*.config.mode' => [
+                'nullable',
+                'in:auto,manual',
+            ],
+
+            'fields.*.config.style' => [
+                'nullable',
+                'in:plain,padded,roman_upper,roman_lower,ordinal,numeric,month_name',
+            ],
+
+            'fields.*.config.start' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:4294967295',
+            ],
+
+            'fields.*.config.padding' => [
+                'nullable',
+                'integer',
+                'between:1,10',
+            ],
+
+            'fields.*.config.month' => [
+                'nullable',
+                'integer',
+                'between:1,12',
+            ],
+
+            'fields.*.config.date' => [
+                'nullable',
+                'integer',
+                'between:1,31',
+            ],
+
+            'fields.*.config.year' => [
+                'nullable',
+                'integer',
+                'between:2000,2100',
+            ],
         ]);
+
+        $fields = collect($validated['fields'])
+            ->map(function (array $field): array {
+                $config = $field['config'] ?? [];
+
+                $rememberValue = (bool) (
+                    $field['rememberValue'] ?? false
+                );
+
+                // Only preserve actual values when explicitly selected.
+                if (! $rememberValue) {
+                    unset(
+                        $config['value'],
+                        $config['start'],
+                        $config['month'],
+                        $config['date'],
+                        $config['year'],
+                    );
+                }
+
+                return [
+                    'id' => $field['id'],
+                    'label' => $field['label'],
+                    'type' => $field['type'],
+                    'rememberValue' => $rememberValue,
+                    'config' => $config,
+                ];
+            })
+            ->values()
+            ->all();
 
         $format = CertificateNumberFormat::query()->create([
             'name' => $validated['name'],
-            'fields' => array_values($validated['fields']),
-            'separator' => (string) ($validated['separator'] ?? '/'),
+            'fields' => $fields,
+            'separator' => (string) ($validated['separator'] ?? ' '),
         ]);
 
         return response()->json([
             'message' => __('Format saved successfully.'),
-            'format' => $format->only(['id', 'name', 'fields', 'separator']),
+            'format' => $format->only([
+                'id',
+                'name',
+                'fields',
+                'separator',
+            ]),
+        ]);
+    }
+
+    public function destroyFormat(
+        CertificateNumberFormat $format
+    ) {
+        $format->delete();
+
+        return response()->json([
+            'message' => __('Format deleted successfully.'),
         ]);
     }
 }
