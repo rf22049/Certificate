@@ -71,6 +71,7 @@ class CertificateEditController extends Controller
             'underline' => false,
             'x' => 50,
             'y' => 50,
+            'text_transform' => 'none',
         ];
 
         $defaultNumberStyle = array_merge($defaultNameStyle, [
@@ -236,6 +237,7 @@ class CertificateEditController extends Controller
             'underline' => ['required', 'boolean'],
             'x' => ['required', 'numeric', 'between:0,100'],
             'y' => ['required', 'numeric', 'between:0,100'],
+            'text_transform' => ['required', 'in:none,uppercase,lowercase'],
         ];
 
         // VALIDASI DATA PENERIMA DAN STRUKTUR PENGATURAN
@@ -336,8 +338,9 @@ class CertificateEditController extends Controller
 
             'settings.global.textBoxes.*' => [
                 'required',
-                'array:id,content,font_family,font_size,color,alignment,bold,italic,underline,x,y',
+                'array:id,content,font_family,font_size,color,alignment,bold,italic,underline,x,y,text_transform',
             ],
+
             'settings.global.textBoxes.*.id' => [
                 'required',
                 'string',
@@ -348,19 +351,24 @@ class CertificateEditController extends Controller
             'settings.global.textBoxes.*.content' => ['present', 'string', 'max:1000'],
             'settings.individual' => ['nullable', 'array'],
             'settings.individual.*' => ['array:name,number,textBoxes'],
+            
             'settings.individual.*.name' => [
                 'sometimes',
-                'array:font_family,font_size,color,alignment,bold,italic,underline,x,y',
+                'array:font_family,font_size,color,alignment,bold,italic,underline,x,y,text_transform',
             ],
+
             'settings.individual.*.number' => [
                 'sometimes',
-                'array:font_family,font_size,color,alignment,bold,italic,underline,x,y',
+                'array:font_family,font_size,color,alignment,bold,italic,underline,x,y,text_transform',
             ],
+
             'settings.individual.*.textBoxes' => ['sometimes', 'array', 'list', 'max:50'],
+            
             'settings.individual.*.textBoxes.*' => [
                 'required',
-                'array:id,content,font_family,font_size,color,alignment,bold,italic,underline,x,y',
+                'array:id,content,font_family,font_size,color,alignment,bold,italic,underline,x,y,text_transform',
             ],
+            
             'settings.individual.*.textBoxes.*.id' => [
                 'required',
                 'string',

@@ -14,18 +14,14 @@ use ZipArchive;
 
 class CertificateExportController extends Controller
 {
-    public function pdf(Request $request, CertificatePdfGenerator $generator): StreamedResponse
-    {
+    public function pdf(
+        Request $request,
+        CertificatePdfGenerator $generator
+    ): StreamedResponse {
         $export = $this->exportData($request);
-        $content = $generator->generateAll(
-            $export['template'],
-            $export['recipients'],
-            $export['numberSettings'],
-            $export['editSettings'],
-        );
-        $this->recordNumberUsage($export['numberSettings'], count($export['recipients']),);
-        $startNumber = (int) $numberSettings['start_number'];
-        $recipientCount = count($recipients);
+
+        $startNumber = (int) $export['numberSettings']['start_number'];
+        $recipientCount = count($export['recipients']);
 
         $maximumNumber = 4294967295;
 
@@ -33,6 +29,18 @@ class CertificateExportController extends Controller
             $startNumber + $recipientCount - 1 <= $maximumNumber,
             422,
             __('The certificate number range exceeds the allowed limit.'),
+        );
+
+        $content = $generator->generateAll(
+            $export['template'],
+            $export['recipients'],
+            $export['numberSettings'],
+            $export['editSettings'],
+        );
+
+        $this->recordNumberUsage(
+            $export['numberSettings'],
+            $recipientCount,
         );
 
         return response()->streamDownload(
@@ -106,7 +114,10 @@ class CertificateExportController extends Controller
                 );
             }
 
-            $this->recordNumberUsage($export['numberSettings']);
+            $this->recordNumberUsage(
+                $export['numberSettings'],
+                count($export['recipients']),
+            );
         } catch (Throwable $exception) {
             if (is_file($archivePath)) {
                 unlink($archivePath);
@@ -132,17 +143,31 @@ class CertificateExportController extends Controller
     {
         $template = $request->session()->get('template');
         $recipients = $request->session()->get('recipients', []);
-        $numberSettings = $request->session()->get('certificate_number_settings');
 
+        $numberSettings = $request->session()->get(
+            'certificate_number_settings'
+        );
+
+        // Validate the template session data.
+        abort_unless(
+            is_array($template)
+                && is_string($template['path'] ?? null)
+                && trim($template['path']) !== '',
+            404,
+            __('Template file not found.'),
+        );
+
+        // Resolve the actual template file location.
+        $templatePath = ($template['source'] ?? 'upload') === 'builtin'
+            ? public_path($template['path'])
+            : Storage::disk('local')->path($template['path']);
+
+        // Verify that the resolved file actually exists.
         abort_unless(
             is_file($templatePath),
             404,
             __('Template file not found.'),
         );
-
-        $templatePath = ($template['source'] ?? 'upload') === 'builtin'
-            ? public_path($template['path'])
-            : Storage::disk('local')->path($template['path']);
 
         $mime = mime_content_type($templatePath);
         abort_unless(

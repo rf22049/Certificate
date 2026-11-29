@@ -12,7 +12,8 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Manrope:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Roboto:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&family=Raleway:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&family=Oswald:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Roboto+Slab:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
-        
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Bebas+Neue&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Figtree:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Libre+Baskerville:wght@400;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Quicksand:wght@400;500;600;700&family=Rubik:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
         @include('partials.theme-init')
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -172,6 +173,7 @@
         const nameElement = document.getElementById('nameElement');
         const numberElement = document.getElementById('numberElement');
         const textBoxLayer = document.getElementById('textBoxLayer');
+        const imageLayer = document.getElementById('imageLayer');
 
         const romanMonths = {
             1: 'I', 2: 'II', 3: 'III', 4: 'IV',
@@ -185,49 +187,145 @@
                 ? numberSettings.fields
                 : [];
 
-            const month = Number(numberSettings.month);
-            const sequenceNumber =
-                Number(numberSettings.start_number || 1) + currentIndex;
+            if (fields.length === 0) return '';
 
-            const monthNames = {{ Illuminate\Support\Js::from([
-                1 => __('January'),
-                2 => __('February'),
-                3 => __('March'),
-                4 => __('April'),
-                5 => __('May'),
-                6 => __('June'),
-                7 => __('July'),
-                8 => __('August'),
-                9 => __('September'),
-                10 => __('October'),
-                11 => __('November'),
-                12 => __('December'),
-            ]) }};
+            const today = new Date();
 
-            if (fields.length === 0) {
-                return '';
+            const globalMonth = Number(numberSettings.month);
+            const globalYear = Number(numberSettings.year);
+
+            function toRoman(number) {
+                const map = [
+                    [1000, 'M'],
+                    [900, 'CM'],
+                    [500, 'D'],
+                    [400, 'CD'],
+                    [100, 'C'],
+                    [90, 'XC'],
+                    [50, 'L'],
+                    [40, 'XL'],
+                    [10, 'X'],
+                    [9, 'IX'],
+                    [5, 'V'],
+                    [4, 'IV'],
+                    [1, 'I']
+                ];
+
+                if (!Number.isInteger(number) || number < 1 || number > 3999) {
+                    return String(number);
+                }
+
+                let result = '';
+
+                for (const [value, symbol] of map) {
+                    while (number >= value) {
+                        result += symbol;
+                        number -= value;
+                    }
+                }
+
+                return result;
+            }
+
+            function formatNumber(value, style, padding = 3) {
+                if (style === 'padded') {
+                    return String(value).padStart(padding, '0');
+                }
+
+                if (style === 'roman_upper' || style === 'roman_lower') {
+                    const roman = toRoman(value);
+
+                    return style === 'roman_lower'
+                        ? roman.toLowerCase()
+                        : roman;
+                }
+
+                return String(value);
+            }
+
+            function ordinal(value) {
+                const lastTwo = value % 100;
+
+                if (lastTwo >= 11 && lastTwo <= 13) {
+                    return `${value}th`;
+                }
+
+                return `${value}${({ 1: 'st', 2: 'nd', 3: 'rd' }[value % 10] || 'th')}`;
+            }
+
+            function localizedMonthName(month) {
+                return new Intl.DateTimeFormat(
+                    document.documentElement.lang || undefined,
+                    { month: 'long' }
+                ).format(new Date(globalYear, month - 1, 1));
             }
 
             const values = fields.map(field => {
+                const config = field.config || {};
+
                 switch (field.type) {
-                    case 'number':
-                        return String(sequenceNumber).padStart(3, '0');
+                    case 'text':
+                    case 'code':
+                        return String(config.value ?? field.value ?? '');
 
-                    case 'month':
+                    case 'number': {
+                        const number =
+                            Number(config.start || 1) + currentIndex;
+
+                        return formatNumber(
+                            number,
+                            config.style || 'plain',
+                            Number(config.padding || 3)
+                        );
+                    }
+
+                    case 'month': {
+                        const month = config.mode === 'auto'
+                            ? globalMonth
+                            : Number(config.month);
+
+                        if (config.style === 'roman_upper') {
+                            return toRoman(month);
+                        }
+
+                        if (config.style === 'roman_lower') {
+                            return toRoman(month).toLowerCase();
+                        }
+
+                        if (config.style === 'month_name') {
+                            return localizedMonthName(month);
+                        }
+
                         return String(month);
+                    }
 
-                    case 'roman_month':
-                        return romanMonths[month] || '';
+                    case 'date': {
+                        const day = config.mode === 'auto'
+                            ? today.getDate()
+                            : Number(config.date);
 
-                    case 'month_name':
-                        return monthNames[month] || '';
+                        if (!day) return '';
+
+                        if (config.style === 'ordinal') {
+                            return ordinal(day);
+                        }
+
+                        if (config.style === 'padded') {
+                            return String(day).padStart(2, '0');
+                        }
+
+                        return String(day);
+                    }
 
                     case 'year':
-                        return String(numberSettings.year || '');
+                        return String(
+                            config.mode === 'auto'
+                                ? globalYear
+                                : config.year
+                        );
 
-                    case 'text':
                     default:
-                        return String(field.value ?? '');
+                        return String(config.value ?? field.value ?? '');
                 }
             });
 
@@ -265,6 +363,42 @@
                 style.underline ? 'underline' : 'none';
 
             element.style.textAlign = style.alignment;
+            element.style.textTransform = style.text_transform || 'none';
+        }
+
+        // =====================================================
+        // RENDER STEP 4 IMAGE OBJECTS
+        // =====================================================
+
+        function renderImageBoxes() {
+            imageLayer.replaceChildren();
+
+            const imageBoxes = Array.isArray(editSettings.global?.imageBoxes)
+                ? editSettings.global.imageBoxes
+                : [];
+
+            imageBoxes.forEach(box => {
+                if (!box.src) return;
+
+                const image = document.createElement('img');
+
+                image.className = 'review-image-object';
+
+                image.src = box.src;
+                image.alt = box.name || 'Certificate image';
+
+                image.draggable = false;
+
+                image.style.position = 'absolute';
+                image.style.left = `${Number(box.x)}%`;
+                image.style.top = `${Number(box.y)}%`;
+                image.style.width = `${Number(box.width)}%`;
+                image.style.height = `${Number(box.height)}%`;
+
+                image.style.objectFit = 'contain';
+
+                imageLayer.appendChild(image);
+            });
         }
 
         // RENDER PREVIEW
@@ -303,7 +437,8 @@
                 element.className = 'certificate-text';
                 renderElement(element, textBox, textBox.content);
                 textBoxLayer.append(element);
-            });
+            }); renderImageBoxes();
+
 
             document.getElementById('currentPage').textContent =
                 currentIndex + 1;
