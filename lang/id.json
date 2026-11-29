@@ -527,6 +527,9 @@
     "Are you sure you want to delete \":name\"?": "Apakah Anda yakin ingin menghapus \":name\"?",
     "Unable to delete this format.": "Format tidak dapat dihapus.",
     "Format deleted successfully.": "Format berhasil dihapus.",
-    "Format applied successfully.": "Format berhasil diterapkan."    
+    "Format applied successfully.": "Format berhasil diterapkan.",
+    "Give your format a name so you can find and reuse it later.": "Beri nama pada format agar mudah ditemukan dan digunakan kembali.",
+    "Close dialog": "Tutup dialog",
+    "Please enter a format name.": "Silakan masukkan nama format."
 }
 
