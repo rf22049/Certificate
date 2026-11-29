@@ -84,3 +84,13 @@ Route::get('/certificate-export/pdf', [CertificateExportController::class, 'pdf'
 Route::get('/certificate-export/zip', [CertificateExportController::class, 'zip'])
     ->middleware('throttle:5,1')
     ->name('certificate-export.zip');
+
+ Route::post('/certificate-number/formats', [
+    CertificateNumberController::class,
+    'saveFormat',
+])->name('certificate-number.formats.store');
+
+Route::delete('/certificate-number/formats/{format}', [
+    CertificateNumberController::class,
+    'destroyFormat',
+])->name('certificate-number.formats.destroy');

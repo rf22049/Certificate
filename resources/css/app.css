@@ -2167,11 +2167,18 @@ html[data-theme="dark"] .recipient-dropzone .upload-loading p {
    21. CERTIFICATE NUMBER PAGE — STEP 3
 ========================================= */
 .number-page {
+    position: relative;
+    display: block;
+
     width: 100%;
+    min-width: 0;
     margin: 43px auto 0;
     padding-bottom: 20px;
+
     color: #17191f;
-    animation: arrive 420ms ease both;
+    font-family: 'Manrope', ui-sans-serif, sans-serif;
+
+    animation: none;
 }
 
 /* Heading */
@@ -2314,48 +2321,7 @@ html[data-theme="dark"] .recipient-dropzone .upload-loading p {
     overflow-wrap: anywhere;
 }
 
-/* Number reminder */
-.number-reminder {
-    display: flex;
-    align-items: flex-start;
-    gap: 15px;
-    margin-bottom: 22px;
-    padding: 20px 22px;
-    border: 1px solid #d9e5ff;
-    border-radius: 9px;
-    background: #f5f8ff;
-}
 
-.number-reminder-icon {
-    display: grid;
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
-    place-items: center;
-    border-radius: 50%;
-    background: #e5edff;
-    color: #2454ff;
-    font-size: 21px;
-    font-weight: 800;
-}
-
-.number-reminder h2 {
-    margin: 2px 0 7px;
-    color: #17191f;
-    font-size: 15px;
-    font-weight: 800;
-}
-
-.number-reminder p {
-    margin: 0;
-    color: #68758a;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.number-reminder strong {
-    color: #2454ff;
-}
 
 /* Notification */
 .number-notice {
@@ -2381,13 +2347,6 @@ html[data-theme="dark"] .recipient-dropzone .upload-loading p {
 }
 
 /* Navigation */
-.number-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    margin-top: 26px;
-}
 
 .number-button {
     display: inline-flex;
@@ -2405,15 +2364,6 @@ html[data-theme="dark"] .recipient-dropzone .upload-loading p {
     text-decoration: none;
     cursor: pointer;
     transition: background 160ms ease, border-color 160ms ease;
-}
-
-.number-actions .number-button {
-    box-sizing: border-box;
-    width: 210px;
-    min-width: 210px;
-    height: 58px;
-    min-height: 58px;
-    flex: 0 0 210px;
 }
 
 .number-button:hover {
@@ -2475,22 +2425,6 @@ html[data-theme="dark"] .recipient-dropzone .upload-loading p {
 
     .number-preview {
         padding: 20px;
-    }
-
-    .number-actions {
-        flex-direction: row;
-        align-items: stretch;
-        gap: 10px;
-    }
-
-    .number-actions .number-button {
-        width: auto;
-        min-width: 0;
-        min-height: 50px;
-        height: auto;
-        flex: 1 1 0;
-        padding-inline: 8px;
-        font-size: 13px;
     }
 }
 
@@ -5003,7 +4937,6 @@ html[data-theme="dark"] .preview-section {
 
 html[data-theme="dark"] .template-main .dropzone,
 html[data-theme="dark"] .number-preview,
-html[data-theme="dark"] .number-reminder,
 html[data-theme="dark"] .number-notice,
 html[data-theme="dark"] #certificate-editor .preview-canvas,
 html[data-theme="dark"] #certificate-editor .editor-empty,
@@ -5018,7 +4951,6 @@ html[data-theme="dark"] .page-intro h1,
 html[data-theme="dark"] .number-heading h1,
 html[data-theme="dark"] .number-card-title,
 html[data-theme="dark"] .number-field label,
-html[data-theme="dark"] .number-reminder h2,
 html[data-theme="dark"] #certificate-editor .edit-heading h1,
 html[data-theme="dark"] #certificate-editor .editor-panel h2,
 html[data-theme="dark"] #certificate-editor .setting-section h3,
@@ -5101,19 +5033,6 @@ html[data-theme="dark"] #certificate-editor .primary-button:hover,
 html[data-theme="dark"] #certificate-editor .editor-navigation .action-button.primary-button:hover {
     border-color: #6484ff;
     background: #6484ff;
-}
-
-html[data-theme="dark"] .number-reminder {
-    border-color: #32425e;
-}
-
-html[data-theme="dark"] .number-reminder-icon {
-    background: #263754;
-    color: #a8bcff;
-}
-
-html[data-theme="dark"] .number-reminder p {
-    color: #c1ccdf;
 }
 
 html[data-theme="dark"] #certificate-editor .editor-layout {
@@ -6463,477 +6382,1497 @@ body.template-upload-page
 }
 
 /* =========================================================
-   STEP 3 — CUSTOM CERTIFICATE NUMBER FORMAT BUILDER
-   Scoped to the redesigned Step 3 only.
+   PROCERT STEP 3 — CERTIFICATE NUMBER FORMAT BUILDER
+   Scope: .number-builder-page only
+   Order: Base → Toolbar / Fields → Arrange → Library → Responsive → Dark Mode
 ========================================================= */
-.number-builder-page { max-width: 1440px; }
-.number-builder-layout {
-    display:grid;
-    grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);
-    gap:22px;
-    align-items:start;
-}
-.number-builder-preview-column,
-.number-builder-controls { 
-    min-width:0; 
-    display:grid; 
-    gap:18px; 
-}
-.number-builder-preview-card,
-.number-builder-card,
-.number-saved-formats {
-    background:#fff;
-    border:1px solid #e1e5ee;
-    border-radius:18px;
-    box-shadow:0 5px 18px rgba(25,42,70,.045);
-}
-.number-builder-preview-card { 
-    padding:22px; 
+
+/* ---------------------------------------------------------
+   1. STEP 3 DESIGN TOKENS AND PAGE SCOPE
+--------------------------------------------------------- */
+.number-builder-page {
+    --number-surface: #ffffff;
+    --number-surface-muted: #fbfcfe;
+    --number-border: #e1e5ee;
+
+    --number-text: #20283a;
+    --number-muted: #8791a5;
+
+    --number-control-bg: #ffffff;
+    --number-control-border: #dce2ec;
+    --number-control-text: #283247;
+
+    --number-disabled-bg: #f1f3f7;
+    --number-disabled-text: #929aaa;
+
+    --number-soft-bg: #f1f4fa;
+    --number-soft-text: #69758d;
+
+    --number-index-bg: #edf1ff;
+    --number-accent: #315bff;
+    --number-accent-soft: #f7f8ff;
+    --number-accent-border: #cbd5ff;
+
+    --number-preview-bg: #f8faff;
+    --number-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23435166' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin-inline: auto;
+    padding-bottom: 40px;
+    color: var(--number-text);
 }
 
-.number-builder-card { 
-    padding:22px; 
-}
-.number-saved-formats { 
-    padding:22px; 
-
-}
-.number-builder-section-heading {
-    display:flex; 
-    align-items:center; 
-    justify-content:space-between; 
-    gap:14px;
-}
-.number-builder-kicker {
-    display:block; 
-    color:#8791a5; 
-    font-size:10px; 
-    font-weight:800;
-    letter-spacing:.12em; 
-    margin-bottom:6px;
-}
-.number-builder-section-heading h2 {
-    margin:0; 
-    color:#20283a; 
-    font-size:18px; 
-    font-weight:800;
-}
-.number-builder-status,.number-builder-count,.number-saved-count,.number-active-indicator {
-    display:inline-flex; 
-    align-items:center; 
-    border-radius:999px; 
-    padding:6px 10px;
-    background:#f1f4fa; 
-    color:#69758d; 
-    font-size:11px; 
-    font-weight:700;
-}
-.number-active-indicator { 
-    background:#eaf8f0; 
-    color:#16834c; 
+.number-builder-page,
+.number-builder-page * {
+    min-width: 0;
 }
 
-.number-builder-preview-canvas {
-    min-height:210px; 
-    margin-top:18px; 
-    padding:24px; 
-    display:flex;
-    align-items:center; 
-    justify-content:center; 
-    border:1px dashed #cbd4e3;
-    border-radius:14px; 
-    background:linear-gradient(145deg,#fbfcff,#f5f7fc);
-    overflow-wrap:anywhere; 
-    text-align:center;
-}
-.number-builder-preview-dash {
-    color:#aab2c1; 
-    font-size:clamp(28px,3vw,42px); 
-    font-weight:800;
-    letter-spacing:.02em; 
-    line-height:1.35;
-}
-.number-builder-preview-hint,.number-builder-description {
-    margin:12px 0 0; 
-    color:#8791a2; 
-    font-size:12px; 
-    line-height:1.65;
-}
-.number-builder-fields,.number-active-fields { 
-    display:grid; 
-    gap:12px; 
-    margin-top:18px; 
+.number-builder-page .number-stage {
+    display: grid;
+    gap: 26px;
+    min-width: 0;
 }
 
-.number-builder-field {
-    border:1px solid #e5e9f1; 
-    border-radius:13px; 
-    padding:14px;
-    background:#fbfcfe; 
-    display:grid; 
-    grid-template-columns:1fr 1fr; 
-    gap:9px 12px;
-}
-.number-builder-field-top { 
-    grid-column:1/-1;
-    display:flex; 
-    align-items:center; 
-    justify-content:space-between; 
+.number-builder-page .number-stage[hidden] {
+    display: none;
 }
 
-.number-builder-index {
-    width:26px; 
-    height:26px; 
-    border-radius:8px; 
-    display:grid; 
-    place-items:center;
-    color:#315bff; 
-    background:#edf1ff; 
-    font-size:11px; 
-    font-weight:800;
-}
-.number-remove-field {
-    border:0; 
-    background:transparent; 
-    color:#9aa3b3; 
-    cursor:pointer;
-    font-size:22px; 
-    line-height:1; 
-    padding:2px 6px;
-}
-.number-remove-field:hover { 
-    color:#d44848; 
-}
-.number-builder-field label,.number-active-field label,.number-builder-options label,
-.number-sequence-grid label {
-    display:block; 
-    color:#30394b; 
-    font-size:12px; 
-    font-weight:700; 
-    margin-bottom:6px;
-}
-.number-builder-field input,.number-builder-field select,
-.number-builder-options input,.number-active-field input,.number-sequence-grid input,
-.number-sequence-grid select {
-    width:100%; 
-    min-width:0; 
-    height:42px; 
-    border:1px solid #dce2ec; 
-    border-radius:9px;
-    padding:0 11px; 
-    background:#fff; 
-    color:#283247; 
-    font:inherit; 
-    font-size:13px;
-}
-.number-builder-field small { 
-    grid-column:1/-1; 
-    color:#8a94a5; 
-    font-size:10px; 
-    line-height:1.4; 
+/* ---------------------------------------------------------
+   2. PAGE 1 HEADING AND FORMAT TOOLBAR
+--------------------------------------------------------- */
+.number-builder-page .number-stage-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    min-width: 0;
 }
 
-.number-builder-field [hidden] { 
-    display:none !important; 
+.number-builder-page .number-stage-title {
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
-.number-add-field {
-    margin-top:14px; 
-    width:100%; 
-    min-height:46px; 
-    border:1px dashed #aebcf4;
-    border-radius:10px; 
-    background:#f8f9ff; 
-    color:#315bff; 
-    font-weight:800;
-    font-size:13px; 
-    cursor:pointer; 
-    transition:.18s ease;
-}
-.number-add-field:hover { 
-    background:#eef2ff; 
-    border-color:#315bff; 
-}
-.number-add-field:disabled { 
-    opacity:.45; 
-    cursor:not-allowed; 
-}
-.number-add-field span { 
-    font-size:18px; 
-    vertical-align:-1px; 
-    margin-right:5px; 
+.number-builder-page .number-stage-heading h2 {
+    margin: 0;
+    color: var(--number-text);
+    font-size: clamp(24px, 2.5vw, 30px);
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -.025em;
 }
 
-.number-builder-options {
-    display:grid; 
-    grid-template-columns:1fr 1fr; 
-    gap:7px 12px;
-    padding-top:18px; 
-    margin-top:18px; 
-    border-top:1px solid #edf0f5;
-}
-.number-builder-options label:nth-of-type(2) { 
-    grid-column:1; 
-}
-.number-builder-options small { 
-    grid-column:2; 
-    color:#8a94a5; 
-    font-size:10px; 
-    align-self:center; 
+.number-builder-page .number-stage-heading p {
+    max-width: 650px;
+    margin: 9px 0 0;
+    color: var(--number-muted);
+    font-size: 14px;
+    line-height: 1.75;
 }
 
-.number-builder-actions { 
-    display:grid; 
-    grid-template-columns:1fr 1.15fr; 
-    gap:10px; 
-    margin-top:18px; 
+.number-builder-page .number-stage-heading-fields {
+    align-items: center;
 }
 
-.number-save-format,.number-use-format {
-    min-height:48px; 
-    border-radius:10px; 
-    padding:0 14px; 
-    font-weight:800;
-    font-size:12px; 
-    cursor:pointer; 
-    transition:.18s ease;
-}
-.number-save-format { 
-    background:#fff; 
-    border:1px solid #dce2ec; 
-    color:#34405a; 
+.number-builder-page .number-builder-kicker {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--number-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    line-height: 1.5;
 }
 
-.number-save-format:hover { 
-    border-color:#315bff; 
-    color:#315bff; 
+/* Format toolbar container */
+.number-builder-page .number-stage-heading-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid var(--number-border);
+    border-radius: 14px;
+    background: var(--number-surface);
+    box-shadow: 0 4px 14px rgba(25, 42, 70, .035);
 }
 
-.number-use-format { 
-    background:#315bff; 
-    border:1px solid #315bff; 
-    color:#fff; 
-}
-.number-use-format:hover { 
-    background:#244be0; 
-}
 
-.number-use-format span { 
-    margin-left:8px; 
-    font-size:16px; 
-}
-
-.number-builder-feedback { 
-    min-height:18px; 
-    margin:10px 0 0; 
-    color:#188451; 
-    font-size:11px; 
-}
-
-.number-builder-feedback.is-error { 
-    color:#c43c3c; 
-}
-
-.number-builder-fill-card[hidden] { 
-    display:none !important; 
-}
-
-.number-active-field input[readonly] { 
-    background:#f3f5f9; 
-    color:#68748a; 
-}
-
-.number-active-field small { 
-    display:block; 
-    margin-top:5px; 
-    color:#8993a4; 
-    font-size:10px; 
-}
-
-.number-format-search {
-    display:flex; 
-    align-items:center; 
-    gap:10px; 
-    height:44px; 
-    padding:0 13px;
-    margin-top:16px; 
-    border:1px solid #e0e5ee; 
-    border-radius:10px; 
-    color:#8993a4;
-}
-
-.number-format-search span { 
-    font-size:22px; 
-}
-
-.number-format-search input { 
-    flex:1; 
-    min-width:0; 
-    border:0; 
-    outline:0; 
-    background:transparent; 
-    color:#283247; 
-    font:inherit; 
-    font-size:12px; 
-}
-
-.number-saved-list { 
-    display:grid; 
-    gap:8px; 
-    margin-top:12px; 
-    max-height:280px; 
-    overflow:auto; 
-    padding-right:4px; 
-}
-
-.number-saved-item {
-    display:flex; 
-    align-items:center; 
-    gap:11px; 
-    width:100%; 
-    padding:12px;
-    border:1px solid #e8ecf3; 
-    border-radius:11px; 
-    background:#fff;
-    text-align:left; 
-    cursor:pointer; 
-    transition:.18s ease;
-}
-
-.number-saved-item:hover { 
-    border-color:#9eafff; 
-    background:#f8f9ff; 
-}
-
-.number-saved-item[hidden] { 
-    display:none !important; 
-}
-
-.number-saved-item-icon {
-    flex:0 0 34px; 
-    width:34px; 
-    height:34px; 
-    display:grid; 
-    place-items:center;
-    border-radius:9px; 
-    color:#315bff; 
-    background:#edf1ff; 
-    font-size:17px;
-}
-
-.number-saved-item-copy { 
-    display:grid; 
-    gap:3px; 
-    min-width:0;
-    flex:1; 
-}
-
-.number-saved-item-copy strong { 
-    color:#30394b; 
-    font-size:12px; 
-    font-weight:800; 
-}
-.number-saved-item-copy small { 
-    color:#8a94a5; 
-    font-size:10px;
-    overflow:hidden; 
-    text-overflow:ellipsis; 
-    white-space:nowrap;
-}
-
-.number-saved-item-arrow { 
-    color:#315bff; 
-    font-size:18px; 
-}
-
-.number-saved-empty { 
-    padding:20px 12px; 
-    border:1px dashed #dce2ec; 
-    border-radius:11px; 
-    color:#8a94a5; 
-    font-size:12px; 
-    line-height:1.6; 
-    text-align:center;
-}
-
-.number-builder-page .number-reminder { 
-    margin-top:22px; 
-}
-
-.number-builder-page .number-actions { 
-    margin-top:22px; 
-}
-
-.number-builder-page .number-button:disabled { 
-    opacity:.45; cursor:not-allowed; 
-}
-
-@media (max-width: 980px) {
-    .number-builder-layout { 
-        grid-template-columns:1fr; 
-    }
-
-    .number-builder-preview-column { 
-        order:0; 
-    }
-    .number-builder-controls { 
-        order:1; 
-    }
-}
-@media (max-width: 600px) {
-    .number-builder-card,.number-builder-preview-card,.number-saved-formats { 
-        padding:16px; border-radius:14px; 
-    }
-
-    .number-builder-field { 
-        grid-template-columns:1fr; 
-    }
-
-    .number-builder-options { 
-        grid-template-columns:1fr; 
-    }
-
-    .number-builder-options label:nth-of-type(2),.number-builder-options small { 
-        grid-column:1; 
-    }
-
-    .number-builder-actions { 
-        grid-template-columns:1fr; 
-    }
-
-    .number-builder-preview-canvas { 
-        min-height:150px; padding:16px; 
-    }
-}
-
-/* STEP 3 — switch from builder to active-format fields */
-#formatBuilderStage[hidden],
-#fillFieldsCard[hidden] {
-    display: none !important;
-}
-
-#certificateNumberForm .number-edit-format {
+/* Format column counter */
+.number-builder-page .number-stage-heading-actions .number-builder-count {
     display: inline-flex;
+    min-width: 56px;
+    min-height: 38px;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    min-height: 38px;
-    margin-top: 16px;
-    padding: 0 13px;
-    border: 1px solid #dce3f0;
-    border-radius: 9px;
-    background: #fff;
-    color: #315bff;
+    padding: 0 11px;
+    border-radius: 10px;
+    background: var(--number-soft-bg);
+    color: var(--number-soft-text);
     font-size: 12px;
     font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.number-builder-page .number-add-field {
+    display: inline-flex;
+    width: 100%;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 0 16px;
+    border: 1px dashed var(--number-accent-border);
+    border-radius: 10px;
+    background: var(--number-accent-soft);
+    color: var(--number-accent);
+    font-size: 13px;
+    font-weight: 800;
     cursor: pointer;
-    transition: background .18s ease, border-color .18s ease;
+    transition: border-color .18s ease, background-color .18s ease, opacity .18s ease;
 }
 
-#certificateNumberForm .number-edit-format:hover {
-    background: #f5f7ff;
-    border-color: #aebdff;
+.number-builder-page .number-add-field:hover {
+    border-color: var(--number-accent);
+    background: var(--number-index-bg);
 }
 
+.number-builder-page .number-add-field:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.number-builder-page .number-add-field > span {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.number-builder-page .number-add-field-compact {
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0 14px;
+    border-style: solid;
+    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.number-builder-page .number-add-field-compact svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+}
+
+.number-builder-page .number-add-field-compact:active {
+    transform: scale(.98);
+}
+
+.number-builder-page .number-add-field-compact:focus-visible,
+.number-builder-page .number-stage-actions .number-button:focus-visible,
+.number-builder-page .number-library-toggle:focus-visible {
+    outline: 3px solid rgba(49, 91, 255, .25);
+    outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------
+   3. FORMAT FIELD GRID AND FIELD CARDS
+--------------------------------------------------------- */
+.number-builder-page .number-fields-main {
+    min-width: 0;
+}
+
+.number-builder-page .number-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+    min-width: 0;
+}
+
+.number-builder-page .number-add-field-tile {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 280px;
+
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+
+    padding: 24px;
+
+    border: 1.5px dashed var(--number-accent-border);
+    border-radius: 18px;
+
+    background: var(--number-accent-soft);
+    color: var(--number-accent);
+
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+
+    transition:
+        border-color .2s ease,
+        background-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.number-builder-page .number-add-field-tile:hover {
+    border-color: var(--number-accent);
+    background: var(--number-index-bg);
+    box-shadow: 0 5px 18px rgba(49, 91, 255, .07);
+}
+
+.number-builder-page .number-add-field-tile:active {
+    transform: scale(.99);
+}
+
+.number-builder-page .number-add-field-tile:focus-visible {
+    outline: 3px solid rgba(49, 91, 255, .22);
+    outline-offset: 3px;
+}
+
+.number-builder-page .number-add-field-tile-icon {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    place-items: center;
+
+    border: 1px solid var(--number-accent-border);
+    border-radius: 13px;
+
+    background: var(--number-surface);
+    color: var(--number-accent);
+}
+
+.number-builder-page .number-add-field-tile-icon svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+}
+
+.number-builder-page .number-add-field-tile-label {
+    color: var(--number-accent);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.5;
+}
+
+.number-builder-page .number-builder-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--number-border);
+    border-radius: 18px;
+    background: var(--number-surface-muted);
+    box-shadow: 0 3px 12px rgba(25, 42, 70, .025);
+}
+
+.number-builder-page .number-builder-field-top {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 2px;
+}
+
+.number-builder-page .number-builder-index {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--number-index-bg);
+    color: var(--number-accent);
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.number-builder-page .number-builder-field .remove-field {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--number-muted);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color .18s ease, color .18s ease;
+}
+
+.number-builder-page .number-builder-field .remove-field:hover {
+    background: #fff0f0;
+    color: #d44848;
+}
+
+.number-builder-page .number-builder-field label {
+    display: block;
+    margin: 2px 0 0;
+    color: var(--number-text);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.number-builder-page .number-builder-field input,
+.number-builder-page .number-builder-field select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 52px;
+    padding: 0 15px;
+    border: 1px solid var(--number-control-border);
+    border-radius: 13px;
+    background-color: var(--number-control-bg);
+    color: var(--number-control-text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.number-builder-page .number-builder-field input::placeholder {
+    color: var(--number-muted);
+    opacity: 1;
+}
+
+.number-builder-page .number-builder-field input:focus,
+.number-builder-page .number-builder-field select:focus {
+    border-color: var(--number-accent);
+    box-shadow: 0 0 0 3px rgba(49, 91, 255, .10);
+}
+
+.number-builder-page .number-builder-field select {
+    padding-right: 46px;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: var(--number-chevron);
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 17px 17px;
+    cursor: pointer;
+}
+
+.number-builder-page .number-builder-field input:disabled,
+.number-builder-page .number-builder-field select:disabled {
+    border-color: var(--number-control-border);
+    background-color: var(--number-disabled-bg);
+    color: var(--number-disabled-text);
+    opacity: 1;
+    cursor: not-allowed;
+    -webkit-text-fill-color: var(--number-disabled-text);
+}
+
+.number-builder-page .number-builder-field small,
+.number-builder-page .number-fields-grid .field-config-help {
+    display: block;
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    color: var(--number-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.65;
+}
+
+.number-builder-page .number-fields-grid .field-config {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    min-width: 0;
+}
+
+/* Remember Value — Step 3 */
+/* Remember Value — Step 3 */
+.number-builder-page .number-builder-field .remember-value-option {
+    display: flex;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+
+    margin: 10px 0 0;
+    padding: 12px 14px;
+
+    border: 1px solid var(--number-border);
+    border-radius: 12px;
+
+    background: var(--number-surface);
+    cursor: pointer;
+}
+
+.number-builder-page .number-builder-field .remember-value-option input[type="checkbox"] {
+    display: block;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    flex: 0 0 16px;
+
+    margin: 0;
+    padding: 0;
+
+    border: 0;
+    border-radius: 4px;
+
+    accent-color: var(--number-accent);
+    cursor: pointer;
+}
+
+.number-builder-page .number-builder-field .remember-value-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.number-builder-page .number-builder-field .remember-value-copy strong {
+    display: block;
+    margin: 0;
+
+    color: var(--number-text);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.number-builder-page .number-builder-field .remember-value-copy small {
+    display: block;
+    margin: 0;
+
+    color: var(--number-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* ---------------------------------------------------------
+   4. STAGE 1 / STAGE 2 NAVIGATION BUTTONS
+--------------------------------------------------------- */
+
+.number-builder-page .number-stage-actions {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+
+    align-items: stretch;
+    justify-content: space-between;
+
+    gap: 18px;
+
+    padding-top: 8px;
+}
+
+/* Buttons follow the same width system as Step 2. */
+.number-builder-page .number-stage-actions .number-button {
+    display: inline-flex;
+    width: min(210px, 40%);
+    max-width: 210px;
+    min-width: 0;
+    min-height: 58px;
+    flex: 0 1 210px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.number-builder-page .number-stage-actions .number-button svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+.number-builder-page .number-stage-actions .number-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------
+   5. ARRANGE FORMAT STAGE — PREVIEW AND CARDS
+--------------------------------------------------------- */
+.number-builder-page .number-builder-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+}
+
+.number-builder-page .number-builder-section-heading h2 {
+    margin: 0;
+    color: var(--number-text);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.number-builder-page .number-builder-status {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--number-soft-bg);
+    color: var(--number-soft-text);
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.number-builder-page .number-arrange-preview-card,
+.number-builder-page .number-arrange-card,
+.number-builder-page .number-builder-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--number-border);
+    border-radius: 18px;
+    background: var(--number-surface);
+    box-shadow: 0 5px 18px rgba(25, 42, 70, .045);
+}
+
+.number-builder-page .number-builder-preview-hint,
+.number-builder-page .number-builder-description {
+    margin: 12px 0 0;
+    color: var(--number-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.number-builder-page .number-arrange-preview {
+    display: flex;
+    min-width: 0;
+    min-height: 180px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    padding: 24px;
+    border: 1px dashed var(--number-border);
+    border-radius: 14px;
+    background: var(--number-preview-bg);
+    color: var(--number-text);
+    font-size: clamp(24px, 3vw, 42px);
+    font-weight: 800;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.number-builder-page .number-separator-control {
+    display: grid;
+    flex: 0 0 auto;
+    gap: 6px;
+    color: var(--number-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.number-builder-page .number-separator-control select {
+    min-width: 110px;
+    height: 42px;
+    padding: 0 42px 0 13px;
+    border: 1px solid var(--number-control-border);
+    border-radius: 10px;
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: var(--number-control-bg);
+    background-image: var(--number-chevron);
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    background-size: 16px 16px;
+    color: var(--number-control-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------
+   6. DRAGGABLE FORMAT COMPONENT LIST
+--------------------------------------------------------- */
+.number-builder-page .number-sortable-fields {
+    display: grid;
+    grid-template-columns: repeat(var(--number-sortable-count, 1), minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(4px, .8vw, 14px);
+    margin-top: 20px;
+    min-width: 0;
+}
+
+/* Individual component card */
+.number-builder-page .number-sortable-item {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 76px;
+    align-items: center;
+    gap: clamp(4px, .65vw, 12px);
+    padding: clamp(6px, .8vw, 14px);
+    border: 1px solid var(--number-border);
+    border-radius: 12px;
+    background: var(--number-surface);
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+
+    transition:
+        border-color .18s ease,
+        background-color .18s ease,
+        box-shadow .18s ease,
+        opacity .18s ease,
+        transform .18s ease;
+}
+
+/* Hover */
+.number-builder-page .number-sortable-item:hover {
+    border-color: var(--number-accent);
+    box-shadow: 0 4px 14px rgba(36, 84, 255, .07);
+}
+
+/* Drag state */
+.number-builder-page .number-sortable-item:active {
+    cursor: grabbing;
+}
+
+.number-builder-page .number-sortable-item.is-dragging {
+    opacity: .4;
+
+    transform: scale(.97);
+}
+
+/* Drop target */
+.number-builder-page .number-sortable-item.is-drop-target {
+    border: 2px dashed var(--number-accent);
+    background: var(--number-index-bg);
+}
+
+/* Drag handle */
+.number-builder-page .number-sortable-grip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    color: var(--number-muted);
+    font-size: clamp(12px, 1.4vw, 22px);
+    line-height: 1;
+    cursor: grab;
+}
+
+/* Component index */
+.number-builder-page .number-sortable-index {
+    display: grid;
+    width: clamp(22px, 2.2vw, 34px);
+    height: clamp(22px, 2.2vw, 34px);
+    flex: 0 0 clamp(22px, 2.2vw, 34px);
+    place-items: center;
+    border-radius: 9px;
+    background: var(--number-index-bg);
+    color: var(--number-accent);
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Component title */
+.number-builder-page .number-sortable-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+}
+
+.number-builder-page .number-sortable-copy strong {
+    display: block;
+    min-width: 0;
+    color: var(--number-text);
+    font-size: clamp(8px, .85vw, 13px);
+    font-weight: 800;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------
+   7. SAVE FORMAT ACTION
+--------------------------------------------------------- */
+
+.number-builder-page .number-builder-action-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "copy button"
+        "feedback feedback";
+
+    align-items: center;
+    column-gap: 28px;
+    row-gap: 14px;
+}
+
+.number-builder-page .number-builder-action-copy {
+    grid-area: copy;
+    min-width: 0;
+}
+
+.number-builder-page .number-builder-action-copy h2 {
+    margin: 0;
+    color: var(--number-text);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.number-builder-page .number-builder-action-copy .number-builder-description {
+    margin: 8px 0 0;
+}
+
+.number-builder-page .number-save-format {
+    grid-area: button;
+
+    display: inline-flex;
+    width: min(100%, 260px);
+    min-width: 0;
+    min-height: 54px;
+
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 0 22px;
+
+    border: 1px solid var(--number-accent);
+    border-radius: 12px;
+
+    background: var(--number-accent);
+    color: #ffffff;
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    transition:
+        border-color .18s ease,
+        background-color .18s ease,
+        box-shadow .18s ease,
+        transform .18s ease;
+}
+
+.number-builder-page .number-save-format svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+}
+
+.number-builder-page .number-save-format:hover {
+    border-color: #2448df;
+    background: #2448df;
+    box-shadow: 0 5px 14px rgba(49, 91, 255, .18);
+}
+
+.number-builder-page .number-save-format:active {
+    transform: scale(.98);
+}
+
+.number-builder-page .number-builder-feedback {
+    grid-area: feedback;
+    min-height: 18px;
+    margin: 0;
+    color: #188451;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.number-builder-page .number-builder-feedback.is-error {
+    color: #c43c3c;
+}
+
+/* ---------------------------------------------------------
+   8. FORMAT LIBRARY SIDEBAR
+--------------------------------------------------------- */
+.number-builder-page .number-library-sidebar {
+    --number-library-width: clamp(280px, 25vw, 360px);
+
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 100001;
+    display: flex;
+    width: var(--number-library-width);
+    max-width: 90vw;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 20px;
+    margin: 0;
+    overflow: hidden;
+    border-right: 1px solid var(--number-border);
+    background: var(--number-surface-muted);
+    box-shadow: 12px 0 36px rgba(25, 39, 65, .10);
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 350ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 350ms;
+}
+
+.number-builder-page .number-library-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 350ms cubic-bezier(.22, 1, .36, 1), visibility 0s;
+}
+
+.number-builder-page .number-library-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.number-builder-page .number-library-heading {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.number-builder-page .number-library-eyebrow {
+    color: var(--number-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .1em;
+}
+
+.number-builder-page .number-library-heading h2 {
+    margin: 0;
+    color: var(--number-text);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.number-builder-page .number-library-heading p {
+    max-width: 280px;
+    margin: 3px 0 0;
+    color: var(--number-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.number-builder-page .number-library-close {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--number-control-border);
+    border-radius: 50%;
+    background: var(--number-control-bg);
+    color: var(--number-control-text);
+    cursor: pointer;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.number-builder-page .number-library-close svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+}
+
+.number-builder-page .number-library-close:hover {
+    border-color: var(--number-accent-border);
+    background: var(--number-index-bg);
+    color: var(--number-accent);
+}
+
+.number-builder-page .number-library-search {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 54px;
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.number-builder-page .number-library-search svg {
+    position: absolute;
+    left: 17px;
+    width: 19px;
+    height: 19px;
+    color: var(--number-muted);
+    pointer-events: none;
+}
+
+.number-builder-page .number-library-search input {
+    width: 100%;
+    height: 54px;
+    padding: 0 16px 0 48px;
+    border: 1px solid var(--number-control-border);
+    border-radius: 15px;
+    background: var(--number-control-bg);
+    color: var(--number-control-text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.number-builder-page .number-library-search input::placeholder {
+    color: var(--number-muted);
+    opacity: 1;
+}
+
+.number-builder-page .number-library-search input:focus {
+    border-color: var(--number-accent);
+    box-shadow: 0 0 0 3px rgba(49, 91, 255, .09);
+}
+
+.number-builder-page .number-library-list-heading {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--number-text);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.number-builder-page .number-library-list-heading .number-saved-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--number-soft-bg);
+    color: var(--number-soft-text);
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-list {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 12px;
+    padding: 2px 4px 12px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c5cfdf transparent;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-list::-webkit-scrollbar-thumb {
+    border-radius: 20px;
+    background: #c5cfdf;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 78px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--number-border);
+    border-radius: 15px;
+    background: var(--number-surface);
+    color: var(--number-text);
+    box-shadow: 0 3px 12px rgba(25, 39, 65, .035);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item:hover {
+    transform: translateY(-1px);
+    border-color: var(--number-accent-border);
+    box-shadow: 0 6px 18px rgba(35, 66, 145, .09);
+}
+
+/* Apply saved format */
+.number-builder-page .number-library-sidebar .number-saved-item-apply {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 14px;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* Delete saved format */
+.number-builder-page .number-library-sidebar .number-saved-item-delete {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--number-muted);
+    cursor: pointer;
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        color .2s ease;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item-delete:hover {
+    border-color: #f0caca;
+    background: #fff0f0;
+    color: #d14343;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item-delete svg {
+    width: 17px;
+    height: 17px;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item:hover {
+    transform: translateY(-1px);
+    border-color: var(--number-accent-border);
+    box-shadow: 0 6px 18px rgba(35, 66, 145, .09);
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--number-index-bg);
+    color: var(--number-accent);
+    font-size: 23px;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item-copy strong {
+    overflow: hidden;
+    color: var(--number-text);
+    font-size: 14px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-item-copy small {
+    overflow: hidden;
+    color: var(--number-muted);
+    font-size: 11px;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.number-builder-page .number-library-sidebar .number-saved-empty {
+    padding: 24px 16px;
+    border: 1px dashed var(--number-border);
+    border-radius: 13px;
+    color: var(--number-muted);
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+}
+
+/* ---------------------------------------------------------
+   9. FLOATING FORMAT LIBRARY BUTTON
+--------------------------------------------------------- */
+
+.number-builder-page .number-library-toggle {
+    position: fixed;
+    left: max(20px, env(safe-area-inset-left));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: 100000;
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--number-border);
+    border-radius: 50%;
+    background: var(--number-surface);
+    color: var(--number-accent);
+    box-shadow: 0 6px 20px rgba(25, 39, 65, .11);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition:
+        opacity .2s ease,
+        visibility .2s ease,
+        transform .2s ease,
+        background-color .2s ease,
+        border-color .2s ease;
+}
+
+/* Direct SVG child — magnifying glass */
+.number-builder-page .number-library-toggle > svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+
+/* Hover */
+.number-builder-page .number-library-toggle:hover {
+    border-color: var(--number-accent-border);
+    background: var(--number-accent-soft);
+    transform: translateY(-2px);
+    box-shadow: 0 9px 24px rgba(25, 39, 65, .15);
+}
+
+/* Active */
+.number-builder-page .number-library-toggle:active {
+    transform: translateY(0) scale(.96);
+}
+
+/* Visible when sidebar is closed */
+.number-builder-page .number-library-sidebar:not(.is-open) ~ .number-library-toggle {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+/* Hidden when sidebar is open */
+.number-builder-page .number-library-sidebar.is-open ~ .number-library-toggle {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(8px);
+}
+
+/* ---------------------------------------------------------
+   10. RESPONSIVE — STEP 3 ONLY
+--------------------------------------------------------- */
+@media (max-width: 980px) {
+    .number-builder-page .number-fields-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .number-builder-page .number-arrange-preview {
+        min-height: 160px;
+    }
+}
+
+@media (max-width: 760px) {
+    .number-builder-page .number-stage-heading,
+    .number-builder-page .number-stage-heading-fields {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .number-builder-page .number-stage-heading-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .number-builder-page .number-add-field-compact {
+        flex: 0 0 auto;
+    }
+
+    .number-builder-page .number-stage-actions {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 620px) {
+    .number-builder-page {
+        padding-bottom: 84px;
+    }
+
+    .number-builder-page .number-stage {
+        gap: 20px;
+    }
+
+    .number-builder-page .number-fields-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .number-builder-page .number-builder-field {
+        padding: 17px;
+        border-radius: 16px;
+    }
+
+    .number-builder-page .number-stage-heading h2 {
+        font-size: 24px;
+    }
+
+    .number-builder-page .number-stage-heading p {
+        font-size: 13px;
+    }
+
+    .number-builder-page .number-stage-heading-actions {
+        gap: 8px;
+        padding: 6px;
+    }
+
+    .number-builder-page .number-stage-heading-actions .number-builder-count {
+        min-width: 54px;
+        min-height: 42px;
+        padding-inline: 10px;
+    }
+
+    .number-builder-page .number-add-field-compact {
+        min-height: 42px;
+        gap: 7px;
+        padding-inline: 11px;
+        font-size: 12px;
+    }
+
+    .number-builder-page .number-add-field-compact svg {
+        width: 17px;
+        height: 17px;
+        flex-basis: 17px;
+    }
+
+    .number-builder-page .number-arrange-preview-card,
+    .number-builder-page .number-arrange-card,
+    .number-builder-page .number-builder-card {
+        padding: 17px;
+        border-radius: 15px;
+    }
+
+    .number-builder-page .number-arrange-preview {
+        min-height: 135px;
+        padding: 17px;
+        font-size: clamp(21px, 7vw, 30px);
+    }
+
+    .number-builder-page .number-separator-control {
+        width: 100%;
+    }
+
+    .number-builder-page .number-separator-control select {
+        width: 100%;
+    }
+
+    .number-builder-page .number-stage-actions {
+        flex-direction: column;
+    }
+
+    .number-builder-page .number-stage-actions .number-button {
+        width: 100%;
+        min-height: 54px;
+        flex: 0 0 auto;
+    }
+
+    .number-builder-page .number-builder-action-card {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "copy"
+            "button"
+            "feedback";
+        gap: 16px;
+    }
+
+    .number-builder-page .number-save-format {
+        width: 100%;
+    }
+
+    .number-builder-page .number-sortable-value {
+        max-width: 30%;
+    }
+
+    .number-builder-page .number-library-toggle {
+        left: max(16px, env(safe-area-inset-left));
+        bottom: max(16px, env(safe-area-inset-bottom));
+        width: 44px;
+        height: 44px;
+    }
+
+    .number-builder-page .number-library-toggle > svg {
+        width: 18px;
+        height: 18px;
+        flex-basis: 18px;
+    }
+
+    .number-builder-page .number-library-sidebar {
+        width: min(360px, 88vw);
+        max-width: 88vw;
+        padding: 22px 16px;
+    }
+}
+
+@media (max-width: 360px) {
+    .number-builder-page .number-builder-field {
+        padding: 14px;
+    }
+
+    .number-builder-page .number-stage-heading-actions .number-builder-count {
+        min-width: 48px;
+        font-size: 11px;
+    }
+
+    .number-builder-page .number-add-field-compact {
+        gap: 6px;
+        padding-inline: 8px;
+        font-size: 11px;
+    }
+
+    .number-builder-page .number-sortable-item {
+        gap: 8px;
+        padding: 11px;
+    }
+}
+
+/* ---------------------------------------------------------
+   11. DARK MODE — STEP 3 ONLY
+   Keep all theme overrides in this dedicated section.
+--------------------------------------------------------- */
+html[data-theme="dark"] .number-builder-page {
+    --number-surface: #141d2c;
+    --number-surface-muted: #182235;
+    --number-border: #30394b;
+
+    --number-text: #edf1fa;
+    --number-muted: #aab5c8;
+
+    --number-control-bg: #101827;
+    --number-control-border: #39445a;
+    --number-control-text: #edf1fa;
+
+    --number-disabled-bg: #29364b;
+    --number-disabled-text: #aebbd0;
+
+    --number-soft-bg: #24324a;
+    --number-soft-text: #c5d0e2;
+
+    --number-index-bg: #293958;
+    --number-accent: #a9bcff;
+    --number-accent-soft: #1a2942;
+    --number-accent-border: #50658e;
+
+    --number-preview-bg: #1a2639;
+    --number-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23dce5f8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .number-builder-page .number-builder-field .remove-field:hover {
+    background: #3b202b;
+    color: #ff9ca5;
+}
+
+html[data-theme="dark"] .number-builder-page .number-builder-feedback {
+    color: #75d5a0;
+}
+
+html[data-theme="dark"] .number-builder-page .number-builder-feedback.is-error {
+    color: #ff9ca5;
+}
+
+html[data-theme="dark"] .number-builder-page .number-button {
+    border-color: var(--number-control-border);
+    background: var(--number-surface);
+    color: var(--number-accent);
+}
+
+html[data-theme="dark"] .number-builder-page .number-button:hover {
+    border-color: var(--number-accent-border);
+    background: var(--number-accent-soft);
+    color: var(--number-accent);
+}
+
+html[data-theme="dark"] .number-builder-page .number-button-primary {
+    border-color: #496fff;
+    background: #496fff;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .number-builder-page .number-button-primary:hover {
+    border-color: #6484ff;
+    background: #6484ff;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .number-builder-page .number-use-format {
+    border-color: #496fff;
+    background: #496fff;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .number-builder-page .number-use-format:hover {
+    background: #6484ff;
+}
+
+html[data-theme="dark"] .number-builder-page .number-library-toggle {
+    border-color: var(--number-border);
+    background: var(--number-surface);
+    color: var(--number-accent);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .28);
+}
+
+html[data-theme="dark"] .number-builder-page .number-library-toggle:hover {
+    border-color: var(--number-accent-border);
+    background: var(--number-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .number-builder-page .number-stage-actions .number-button,
+    .number-builder-page .number-add-field,
+    .number-builder-page .number-sortable-item,
+    .number-builder-page .number-library-sidebar,
+    .number-builder-page .number-library-toggle {
+        transition: none;
+    }
+}
 
 /* =========================================================
    PROCERT — DARK MODE FINAL OVERRIDES
@@ -7473,174 +8412,120 @@ body.template-success-page .page-content--success {
     font-size: 15px;
 }
 
-
 /* =========================================================
-   PROCERT CHAT NOTIFICATION — HEADER INLINE
+   STEP 1 — TEMPLATE UPLOAD NOTIFICATION
+   Dedicated notification for template selection and upload.
    ========================================================= */
 
-body.template-success-page .topbar {
-    justify-content: flex-start;
-    gap: 20px;
-}
+.template-upload-toast {
+    position: fixed;
+    z-index: 1000;
+    top: 24px;
+    left: 24px;
 
-body.template-success-page .procert-notification {
-    position: relative;
     display: flex;
+    width: min(420px, calc(100vw - 48px));
     align-items: center;
+    gap: 12px;
 
-    flex: 0 1 390px;
-    width: 390px;
-    min-width: 0;
+    padding: 14px 16px;
 
-    margin-left: 2px;
+    border: 1px solid #b8e4ca;
+    border-radius: 10px;
 
-    animation: procertChatEnter 300ms ease both;
+    background: #f1fbf5;
+    color: #187442;
+
+    box-shadow: 0 10px 30px rgba(20, 30, 50, .12);
+
+    animation: templateUploadToastEnter 350ms ease both;
 }
 
-body.template-success-page .topbar-actions {
-    margin-left: auto;
-}
+.template-upload-toast-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
 
-.procert-notification-bubble {
-    position: relative;
-    width: 100%;
-    min-width: 0;
-
-    padding: 8px 16px;
-
-    border: 1px solid #ccebdc;
-    border-radius: 5px 15px 15px 15px;
-
-    background: #f0fbf5;
-    color: #176b45;
-
-    box-shadow: 0 5px 16px rgba(24, 39, 75, .08);
-}
-
-
-/* Bubble tail pointing toward the logo */
-.procert-notification-bubble::before {
-    position: absolute;
-    top: 15px;
-    left: -7px;
-
-    width: 13px;
-    height: 13px;
-
-    border-left: 1px solid #ccebdc;
-    border-bottom: 1px solid #ccebdc;
-
-    background: #f0fbf5;
-    content: "";
-    transform: rotate(45deg);
-}
-
-.procert-notification-name {
-    display: block;
-    margin-bottom: 2px;
-
-    color: #168052;
-    font-size: 11px;
+    border-radius: 50%;
+    background: #d9f5e4;
+    color: #16834b;
     font-weight: 800;
 }
 
-.procert-notification-bubble p {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.5;
+.template-upload-toast-content {
+    min-width: 0;
+    flex: 1;
 }
 
-.procert-notification-time {
+.template-upload-toast-content strong {
     display: block;
-    margin-top: 2px;
-
-    color: #6b9c82;
-    font-size: 9px;
-    text-align: right;
+    margin-bottom: 3px;
+    font-size: 13px;
 }
 
-.procert-notification-close {
-    position: absolute;
-    top: -8px;
-    right: -8px;
+.template-upload-toast-content p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
 
+.template-upload-toast-close {
     display: grid;
-    width: 22px;
-    height: 22px;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
     place-items: center;
 
-    border: 1px solid #dce7e1;
+    border: 0;
     border-radius: 50%;
-
-    background: #fff;
-    color: #77818d;
-    font-size: 15px;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
     cursor: pointer;
-
-    box-shadow: 0 2px 7px rgba(24, 39, 75, .10);
 }
 
-.procert-notification-close:hover {
-    color: #dc5555;
+.template-upload-toast-close:hover {
+    background: #d9f5e4;
 }
 
-@keyframes procertChatEnter {
+@keyframes templateUploadToastEnter {
     from {
         opacity: 0;
-        transform: translateY(-7px);
+        transform: translateX(-110%);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateX(0);
     }
 }
 
-.procert-notification.is-hiding {
+.template-upload-toast.is-hiding {
     opacity: 0;
-    transform: translateY(-5px);
-    transition: opacity 250ms ease, transform 250ms ease;
+    transform: translateX(-30px);
+    transition:
+        opacity 300ms ease,
+        transform 300ms ease;
     pointer-events: none;
 }
 
-/* Dark mode */
-html[data-theme="dark"] .procert-notification-bubble {
-    border-color: #286447;
-    background: #142d25;
-    color: #c2f2d5;
+/* Dark theme */
+html[data-theme="dark"] .template-upload-toast {
+    border-color: #285d43;
+    background: #172b23;
+    color: #8ce0ae;
 }
 
-html[data-theme="dark"] .procert-notification-bubble::before {
-    border-color: #286447;
-    background: #142d25;
+html[data-theme="dark"] .template-upload-toast-icon {
+    background: #244a36;
+    color: #8ce0ae;
 }
 
-html[data-theme="dark"] .procert-notification-name {
-    color: #9ee0ba;
-}
-
-html[data-theme="dark"] .procert-notification-time {
-    color: #85b99b;
-}
-
-/* Responsive */
-@media (max-width: 900px) {
-    body.template-success-page .topbar {
-        flex-wrap: wrap;
-        row-gap: 10px;
-    }
-
-    body.template-success-page .procert-notification {
-        order: 3;
-        flex: 1 1 100%;
-        width: 100%;
-        margin: 0;
-    }
-
-    body.template-success-page .topbar-actions {
-        margin-left: auto;
-    }
+html[data-theme="dark"] .template-upload-toast-close:hover {
+    background: #244a36;
 }
 
 /* Recipient upload toast */
@@ -7670,7 +8555,6 @@ html[data-theme="dark"] .procert-notification-time {
 
 
 /* Successful recipient upload */
-
 .recipient-toast--success {
     border-color: #b8e4ca;
     background: #f1fbf5;
@@ -7781,6 +8665,139 @@ html[data-theme="dark"] .recipient-toast {
 }
 
 html[data-theme="dark"] .recipient-toast-icon {
+    background: #4a2832;
+    color: #ffb4ae;
+}
+
+/* Step 3 — Saved Format Notification */
+.number-format-toast {
+    position: fixed;
+    z-index: 1000;
+    top: 24px;
+    left: 24px;
+
+    display: flex;
+    width: min(420px, calc(100vw - 48px));
+    align-items: center;
+    gap: 12px;
+
+    padding: 14px 16px;
+
+    border: 1px solid #b8e4ca;
+    border-radius: 10px;
+
+    background: #f1fbf5;
+    color: #187442;
+
+    box-shadow: 0 10px 30px rgba(20, 30, 50, .12);
+
+    animation: numberFormatToastEnter 350ms ease both;
+}
+
+.number-format-toast-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+
+    border-radius: 50%;
+    background: #d9f5e4;
+    color: #16834b;
+    font-weight: 800;
+}
+
+.number-format-toast-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.number-format-toast-content strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 13px;
+}
+
+.number-format-toast-content p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.number-format-toast-close {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    place-items: center;
+
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.number-format-toast-close:hover {
+    background: #d9f5e4;
+}
+
+.number-format-toast.is-error {
+    border-color: #f1c8c5;
+    background: #fff8f7;
+    color: #a8322b;
+}
+
+.number-format-toast.is-error .number-format-toast-icon {
+    background: #ffe3e0;
+    color: #c93636;
+}
+
+.number-format-toast.is-error .number-format-toast-close:hover {
+    background: #ffe3e0;
+}
+
+@keyframes numberFormatToastEnter {
+    from {
+        opacity: 0;
+        transform: translateX(-110%);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.number-format-toast.is-hiding {
+    opacity: 0;
+    transform: translateX(-30px);
+    transition:
+        opacity 300ms ease,
+        transform 300ms ease;
+    pointer-events: none;
+}
+
+html[data-theme="dark"] .number-format-toast {
+    border-color: #285d43;
+    background: #172b23;
+    color: #8ce0ae;
+}
+
+html[data-theme="dark"] .number-format-toast-icon {
+    background: #244a36;
+    color: #8ce0ae;
+}
+
+html[data-theme="dark"] .number-format-toast.is-error {
+    border-color: #68404a;
+    background: #2b1d25;
+    color: #ffb4ae;
+}
+
+html[data-theme="dark"] .number-format-toast.is-error .number-format-toast-icon {
     background: #4a2832;
     color: #ffb4ae;
 }
