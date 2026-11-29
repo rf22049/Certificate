@@ -137,7 +137,6 @@ class CertificateExportController extends Controller
     // =====================================================
     // QUEUE SELECTED RECIPIENT CERTIFICATES BY EMAIL
     // =====================================================
-
     public function email(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -162,7 +161,6 @@ class CertificateExportController extends Controller
 
         foreach (array_values($validated['recipientIndices']) as $recipientIndex) {
             $recipientIndex = (int) $recipientIndex;
-
             $recipient = $export['recipients'][$recipientIndex] ?? null;
 
             if (! is_array($recipient)) {
@@ -188,19 +186,52 @@ class CertificateExportController extends Controller
         }
 
         $batchId = Str::uuid()->toString();
+        $batchDirectory = 'certificate-email-batches/'.$batchId;
 
-        $payloadPath = 'certificate-email-batches/'.$batchId.'.json';
+        $templateExtension = match ($export['template']['mime']) {
+            'application/pdf' => 'pdf',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            default => throw new RuntimeException(
+                __('The template format is not supported for email delivery.')
+            ),
+        };
 
-        $payload = [
-            'template' => $export['template'],
-            'editSettings' => $export['editSettings'],
-            'recipients' => $selectedRecipients,
-        ];
+        $templateSnapshotPath = $batchDirectory.'/template.'.$templateExtension;
+        $payloadPath = $batchDirectory.'/payload.json';
 
         try {
-            Storage::disk('local')->makeDirectory(
-                'certificate-email-batches'
+            Storage::disk('local')->makeDirectory($batchDirectory);
+
+            // Keep a private copy so changing or resetting the active template
+            // cannot break an email batch that is still waiting in the queue.
+            $templateContents = file_get_contents($export['template']['path']);
+
+            if ($templateContents === false) {
+                throw new RuntimeException(
+                    __('Unable to read the certificate template for email delivery.')
+                );
+            }
+
+            $templateStored = Storage::disk('local')->put(
+                $templateSnapshotPath,
+                $templateContents
             );
+
+            if (! $templateStored) {
+                throw new RuntimeException(
+                    __('Unable to prepare the certificate template for email delivery.')
+                );
+            }
+
+            $payload = [
+                'template' => [
+                    'path' => Storage::disk('local')->path($templateSnapshotPath),
+                    'mime' => $export['template']['mime'],
+                ],
+                'editSettings' => $export['editSettings'],
+                'recipients' => $selectedRecipients,
+            ];
 
             $stored = Storage::disk('local')->put(
                 $payloadPath,
@@ -216,10 +247,10 @@ class CertificateExportController extends Controller
                 );
             }
 
-            SendCertificateEmailBatch::dispatch($payloadPath);
+            SendCertificateEmailBatch::dispatch($batchDirectory);
 
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($payloadPath);
+            Storage::disk('local')->deleteDirectory($batchDirectory);
 
             report($exception);
 

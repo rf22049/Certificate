@@ -29,22 +29,24 @@ class SendCertificateEmailBatch implements ShouldQueue
     private const SEND_INTERVAL_SECONDS = 3;
 
     public function __construct(
-        public string $payloadPath
+        public string $batchDirectory
     ) {
     }
 
     public function handle(
         CertificatePdfGenerator $generator
     ): void {
+        $payloadPath = $this->batchDirectory.'/payload.json';
+
         try {
-            if (! Storage::disk('local')->exists($this->payloadPath)) {
+            if (! Storage::disk('local')->exists($payloadPath)) {
                 throw new RuntimeException(
                     'Certificate email batch data was not found.'
                 );
             }
 
             $payload = json_decode(
-                Storage::disk('local')->get($this->payloadPath),
+                Storage::disk('local')->get($payloadPath),
                 true,
                 512,
                 JSON_THROW_ON_ERROR
@@ -142,13 +144,13 @@ class SendCertificateEmailBatch implements ShouldQueue
             }
 
         } finally {
-            Storage::disk('local')->delete($this->payloadPath);
+            Storage::disk('local')->deleteDirectory($this->batchDirectory);
         }
     }
 
     public function failed(?Throwable $exception): void
     {
-        Storage::disk('local')->delete($this->payloadPath);
+        Storage::disk('local')->deleteDirectory($this->batchDirectory);
 
         if ($exception !== null) {
             report($exception);

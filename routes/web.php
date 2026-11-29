@@ -97,11 +97,6 @@ Route::post('/certificate-email', [
     ->middleware('throttle:10,1')
     ->name('certificate-email.send');
 
- Route::post('/certificate-number/formats', [
-    CertificateNumberController::class,
-    'saveFormat',
-])->name('certificate-number.formats.store');
-
 Route::delete('/certificate-number/formats/{format}', [
     CertificateNumberController::class,
     'destroyFormat',
