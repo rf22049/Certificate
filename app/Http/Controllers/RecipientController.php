@@ -303,6 +303,7 @@ class RecipientController extends Controller
         }
 
         $request->session()->put('recipients', $recipients);
+        $request->session()->forget('certificate_numbers');
         $request->session()->put('recipient_mode', 'import');
         $request->session()->put('recipient_data_source', 'import');
 
@@ -396,6 +397,7 @@ class RecipientController extends Controller
             ->all();
 
         $request->session()->put('recipients', $recipients);
+        $request->session()->forget('certificate_numbers');
         $request->session()->put('recipient_mode', $validated['mode']);
         $request->session()->put('recipient_data_source', 'shared');
 
@@ -434,6 +436,7 @@ class RecipientController extends Controller
         }
 
         $request->session()->put('recipients', $recipients);
+        $request->session()->forget('certificate_numbers');
         $request->session()->put('recipient_mode', 'manual');
         $request->session()->put('recipient_data_source', 'manual');
 

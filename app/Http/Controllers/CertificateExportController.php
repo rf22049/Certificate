@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use ZipArchive;
+use Illuminate\Http\JsonResponse;
+use App\Jobs\SendCertificateEmailBatch;
+use Illuminate\Support\Str;
 
 class CertificateExportController extends Controller
 {
@@ -34,8 +37,8 @@ class CertificateExportController extends Controller
         $content = $generator->generateAll(
             $export['template'],
             $export['recipients'],
-            $export['numberSettings'],
             $export['editSettings'],
+            $export['certificateNumbers'],
         );
 
         $this->recordNumberUsage(
@@ -81,8 +84,8 @@ class CertificateExportController extends Controller
                     $export['template'],
                     $recipient,
                     $index,
-                    $export['numberSettings'],
                     $export['editSettings'],
+                    $export['certificateNumbers'][$index],
                 );
                 $recipientName = preg_replace(
                     '/[\/\\\\:*?"<>|\x00-\x1F]/u',
@@ -131,6 +134,109 @@ class CertificateExportController extends Controller
             ->deleteFileAfterSend(true);
     }
 
+    // =====================================================
+    // QUEUE SELECTED RECIPIENT CERTIFICATES BY EMAIL
+    // =====================================================
+
+    public function email(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'recipientIndices' => [
+                'required',
+                'array',
+                'min:1',
+                'max:100',
+            ],
+            'recipientIndices.*' => [
+                'required',
+                'integer',
+                'distinct',
+                'min:0',
+                'max:999',
+            ],
+        ]);
+
+        $export = $this->exportData($request);
+
+        $selectedRecipients = [];
+
+        foreach (array_values($validated['recipientIndices']) as $recipientIndex) {
+            $recipientIndex = (int) $recipientIndex;
+
+            $recipient = $export['recipients'][$recipientIndex] ?? null;
+
+            if (! is_array($recipient)) {
+                return response()->json([
+                    'message' => __('The selected recipient was not found.'),
+                ], 404);
+            }
+
+            $email = trim((string) ($recipient['email'] ?? ''));
+
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                return response()->json([
+                    'message' => __('The selected recipient does not have a valid email address.'),
+                ], 422);
+            }
+
+            $selectedRecipients[] = [
+                'index' => $recipientIndex,
+                'recipient' => $recipient,
+                'email' => $email,
+                'certificateNumber' => $export['certificateNumbers'][$recipientIndex],
+            ];
+        }
+
+        $batchId = Str::uuid()->toString();
+
+        $payloadPath = 'certificate-email-batches/'.$batchId.'.json';
+
+        $payload = [
+            'template' => $export['template'],
+            'editSettings' => $export['editSettings'],
+            'recipients' => $selectedRecipients,
+        ];
+
+        try {
+            Storage::disk('local')->makeDirectory(
+                'certificate-email-batches'
+            );
+
+            $stored = Storage::disk('local')->put(
+                $payloadPath,
+                json_encode(
+                    $payload,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+                )
+            );
+
+            if (! $stored) {
+                throw new RuntimeException(
+                    __('Unable to prepare certificate email delivery.')
+                );
+            }
+
+            SendCertificateEmailBatch::dispatch($payloadPath);
+
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($payloadPath);
+
+            report($exception);
+
+            return response()->json([
+                'message' => __('Unable to queue certificate emails. Please try again.'),
+            ], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'queuedCount' => count($selectedRecipients),
+            'message' => __('Queued :count certificate email(s). They will be sent one by one.', [
+                'count' => count($selectedRecipients),
+            ]),
+        ]);
+    }
+
     /**
      * @return array{
      *     template: array{path: string, mime: string},
@@ -143,6 +249,9 @@ class CertificateExportController extends Controller
     {
         $template = $request->session()->get('template');
         $recipients = $request->session()->get('recipients', []);
+        $certificateNumbers = $request->session()->get(
+            'certificate_numbers'
+        );
 
         $numberSettings = $request->session()->get(
             'certificate_number_settings'
@@ -191,6 +300,19 @@ class CertificateExportController extends Controller
         );
 
         abort_unless(
+            is_array($certificateNumbers)
+                && array_is_list($certificateNumbers)
+                && count($certificateNumbers) === count($recipients)
+                && collect($certificateNumbers)->every(
+                    fn ($number) => is_string($number)
+                        && trim($number) !== ''
+                        && mb_strlen($number) <= 500
+                ),
+            422,
+            __('Certificate numbers are missing. Please save Step 4 again.'),
+        );
+
+        abort_unless(
             is_array($numberSettings)
                 && is_numeric($numberSettings['year'] ?? null)
                 && (int) $numberSettings['year'] >= 2000
@@ -219,6 +341,7 @@ class CertificateExportController extends Controller
                 'start_number' => (int) $numberSettings['start_number'],
             ],
             'editSettings' => is_array($editSettings) ? $editSettings : [],
+            'certificateNumbers' => array_values($certificateNumbers),
         ];
     }
 

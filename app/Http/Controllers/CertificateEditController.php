@@ -246,6 +246,19 @@ class CertificateEditController extends Controller
             'recipients.*.name' => ['required', 'string', 'max:255'],
             'recipients.*.email' => ['nullable', 'string', 'email:rfc', 'max:254'],
             'recipients.*.note' => ['nullable', 'string', 'max:255'],
+            'certificateNumbers' => [
+                'required',
+                'array',
+                'list',
+                'min:1',
+                'max:1000',
+            ],
+
+            'certificateNumbers.*' => [
+                'required',
+                'string',
+                'max:500',
+            ],
 
             'settings' => [
                 'required',
@@ -480,8 +493,27 @@ class CertificateEditController extends Controller
             ], 422);
         }
 
-        // SIMPAN KE SESSION, BUKAN DATABASE
+        // =====================================================
+        // VALIDATE GENERATED CERTIFICATE NUMBERS
+        // =====================================================
+
+        $certificateNumbers = array_values(
+            $validated['certificateNumbers']
+        );
+
+        if (count($certificateNumbers) !== count($recipients)) {
+            return response()->json([
+                'message' => __('Certificate numbers do not match the recipient list.'),
+            ], 422);
+        }
+
+        // SIMPAN HASIL STEP 4 KE SESSION
         $request->session()->put('recipients', $recipients);
+
+        $request->session()->put(
+            'certificate_numbers',
+            $certificateNumbers
+        );
 
         $syncTextBoxes = (bool) $validated['settings']['syncTextBoxes'];
         $individual = $validated['settings']['individual'] ?? [];

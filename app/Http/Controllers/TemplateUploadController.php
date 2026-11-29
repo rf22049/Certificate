@@ -32,6 +32,46 @@ class TemplateUploadController extends Controller
         ],
     ];
 
+    /**
+     * Reset the current certificate creation process.
+     * Preserve saved templates and user preferences.
+     */
+    public function reset(Request $request): RedirectResponse
+    {
+        $template = $request->session()->get('template');
+
+        // Delete only the temporary uploaded template.
+        // Built-in and Gallery templates must remain untouched.
+        if (
+            is_array($template)
+            && ($template['source'] ?? 'upload') === 'upload'
+            && isset($template['path'])
+        ) {
+            Storage::disk('local')->delete($template['path']);
+        }
+
+        // Clear the active certificate creation process.
+        $request->session()->forget([
+            'template',
+            'recipients',
+            'pending_recipients',
+            'pending_recipient_filename',
+            'recipient_mode',
+            'recipient_data_source',
+            'certificate_number_settings',
+            'certificate_numbers',
+            'certificate_edit_settings',
+            'previous_wizard_step',
+            'template_toast',
+            'recipient_toast',
+            'status',
+            'errors',
+            '_old_input',
+        ]);
+
+        return redirect()->route('home');
+    }
+
     public function index(Request $request): View
     {
         $template = $request->session()->get('template');

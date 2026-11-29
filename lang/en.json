@@ -541,6 +541,21 @@
     "Your text formatting, custom text layout, and image changes will be shared across all recipient certificates. Recipient names and certificate numbers will remain individual.": "Your text formatting, custom text layout, and image changes will be shared across all recipient certificates. Recipient names and certificate numbers will remain individual.",
     "Total recipients": "Total recipients",
     "Apply changes": "Apply changes",
-    "No fonts found": "No fonts found"
+    "No fonts found": "No fonts found",
+    "Home": "Home",
+    "Send Certificate": "Send Certificate",
+    "Sending...": "Sending...",
+    "No valid email is available for this recipient.": "No valid email is available for this recipient.",
+    "Unable to send the certificate. Please try again.": "Unable to send the certificate. Please try again.",
+    "The selected recipient was not found.": "The selected recipient was not found.",
+    "The selected recipient does not have a valid email address.": "The selected recipient does not have a valid email address.",
+    "Certificate sent successfully to :email.": "Certificate sent successfully to :email.",
+    "Your ProCert certificate is ready": "Your ProCert certificate is ready",
+    "Hello :name,": "Hello :name,",
+    "Your certificate is attached to this email as a PDF file.": "Your certificate is attached to this email as a PDF file.",
+    "This email was generated automatically by ProCert.": "This email was generated automatically by ProCert.",
+    "Download all certificates as ZIP": "Download all certificates as ZIP.",
+    "Certificate numbers do not match the recipient list.": "Certificate numbers do not match the recipient list.",
+    "Certificate numbers are missing. Please save Step 4 again.": "Certificate numbers are missing. Please save Step 4 again."
 }
 

@@ -265,6 +265,7 @@ class CertificateNumberController extends Controller
             'format_name' => (string) ($validated['format_name'] ?? __('Untitled Format')),
         ]);
 
+        $request->session()->forget('certificate_numbers');
         $request->session()->flash('previous_wizard_step', 3);
 
         return redirect()

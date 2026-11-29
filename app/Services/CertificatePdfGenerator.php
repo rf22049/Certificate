@@ -40,34 +40,46 @@ class CertificatePdfGenerator
      * @param  array{year: int, month: int, start_number: int}  $numberSettings
      * @param  array{global?: array, individual?: array}  $editSettings
      */
+    
+    /**
+     * Generate all certificates using the exact numbers saved by Step 4.
+     */
     public function generateAll(
         array $template,
         array $recipients,
-        array $numberSettings,
         array $editSettings,
+        array $certificateNumbers,
     ): string {
-        return $this->generate($template, $recipients, $numberSettings, $editSettings, array_keys($recipients));
+        return $this->generate(
+            $template,
+            $recipients,
+            $editSettings,
+            array_keys($recipients),
+            $certificateNumbers,
+        );
     }
 
     /**
-     * @param  array{path: string, mime: string}  $template
-     * @param  array{name: string, note?: string}  $recipient
-     * @param  array{year: int, month: int, start_number: int}  $numberSettings
-     * @param  array{global?: array, individual?: array}  $editSettings
+     * Generate one recipient's certificate.
      */
     public function generateOne(
         array $template,
         array $recipient,
         int $recipientIndex,
-        array $numberSettings,
         array $editSettings,
+        string $certificateNumber,
     ): string {
         return $this->generate(
             $template,
             [$recipient],
-            $numberSettings,
-            $this->settingsForRecipient($editSettings, $recipientIndex),
+            $this->settingsForRecipient(
+                $editSettings,
+                $recipientIndex
+            ),
             [$recipientIndex],
+            [
+                $recipientIndex => $certificateNumber
+            ],
         );
     }
 
@@ -81,9 +93,9 @@ class CertificatePdfGenerator
     private function generate(
         array $template,
         array $recipients,
-        array $numberSettings,
         array $editSettings,
         array $recipientIndexes,
+        array $certificateNumbers,
     ): string {
         $pdf = new Fpdi('P', 'pt');
         $pdf->SetMargins(0, 0, 0);
@@ -130,10 +142,8 @@ class CertificatePdfGenerator
                 $pdf->Image($templatePath, 0, 0, $pageWidth, $pageHeight);
             }
 
-            $sequence = (int) $numberSettings['start_number'] + $recipientIndex;
-            $certificateNumber = $this->buildCertificateNumber(
-                $numberSettings,
-                $sequence,
+            $certificateNumber = (string) (
+                $certificateNumbers[$recipientIndex] ?? ''
             );
 
             $this->renderText(
@@ -177,6 +187,19 @@ class CertificatePdfGenerator
                     $pageHeight,
                 );
             }
+
+            // =====================================================
+            // RENDER STEP 4 IMAGE OBJECTS
+            // =====================================================
+
+            $imageBoxes = $editSettings['global']['imageBoxes'] ?? [];
+
+            $this->renderImageBoxes(
+                $pdf,
+                is_array($imageBoxes) ? $imageBoxes : [],
+                $pageWidth,
+                $pageHeight,
+            );
         }
 
         return $pdf->Output('S');
@@ -196,6 +219,13 @@ class CertificatePdfGenerator
      */
     private function renderText(Fpdi $pdf, array $style, string $text, float $pageWidth, float $pageHeight): void
     {
+        $transform = $style['text_transform'] ?? 'none';
+        $text = match ($transform) {
+            'uppercase' => mb_strtoupper($text, 'UTF-8'),
+            'lowercase' => mb_strtolower($text, 'UTF-8'),
+            default => $text,
+        };
+
         $family = $this->fontFamily((string) ($style['font_family'] ?? 'Manrope'));
         $fontStyle = ($style['bold'] ?? false ? 'B' : '').($style['italic'] ?? false ? 'I' : '');
         $fontSize = max(6, min(112.5, (float) ($style['font_size'] ?? 24) * 0.75));
@@ -233,6 +263,212 @@ class CertificatePdfGenerator
 
         $pdf->SetXY($left, $top);
         $pdf->MultiCell($boxWidth, $lineHeight, implode("\n", $lines), 0, $alignment);
+    }
+
+    // =====================================================
+    // RENDER IMAGE BOXES
+    // =====================================================
+
+    private function renderImageBoxes(
+        Fpdi $pdf,
+        array $imageBoxes,
+        float $pageWidth,
+        float $pageHeight,
+    ): void {
+        foreach ($imageBoxes as $box) {
+            if (! is_array($box)) {
+                continue;
+            }
+
+            $source = $box['src'] ?? null;
+
+            if (
+                ! is_string($source)
+                || preg_match(
+                    '/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/s',
+                    $source,
+                    $matches
+                ) !== 1
+            ) {
+                continue;
+            }
+
+            $binary = base64_decode($matches[2], true);
+
+            if ($binary === false) {
+                throw new InvalidArgumentException(
+                    'The uploaded certificate image is invalid.'
+                );
+            }
+
+            $imageInfo = @getimagesizefromstring($binary);
+
+            if ($imageInfo === false) {
+                throw new InvalidArgumentException(
+                    'The uploaded certificate image could not be read.'
+                );
+            }
+
+            $mime = $imageInfo['mime'] ?? $matches[1];
+
+            if (! in_array($mime, [
+                'image/png',
+                'image/jpeg',
+                'image/webp',
+            ], true)) {
+                throw new InvalidArgumentException(
+                    'The certificate image format is not supported.'
+                );
+            }
+
+            $temporaryPath = $this->createImageTemporaryFile(
+                $binary,
+                $mime,
+            );
+
+            try {
+                $imageWidth = (float) $imageInfo[0];
+                $imageHeight = (float) $imageInfo[1];
+
+                $boxX = (float) ($box['x'] ?? 0);
+                $boxY = (float) ($box['y'] ?? 0);
+                $boxWidth = (float) ($box['width'] ?? 0);
+                $boxHeight = (float) ($box['height'] ?? 0);
+
+                if (
+                    $imageWidth <= 0
+                    || $imageHeight <= 0
+                    || $boxWidth <= 0
+                    || $boxHeight <= 0
+                ) {
+                    continue;
+                }
+
+                $targetX = $boxX / 100 * $pageWidth;
+                $targetY = $boxY / 100 * $pageHeight;
+
+                $targetWidth = $boxWidth / 100 * $pageWidth;
+                $targetHeight = $boxHeight / 100 * $pageHeight;
+
+                // Keep the original image ratio.
+                $scale = min(
+                    $targetWidth / $imageWidth,
+                    $targetHeight / $imageHeight,
+                );
+
+                $drawWidth = $imageWidth * $scale;
+                $drawHeight = $imageHeight * $scale;
+
+                // Center the image inside its saved bounding box.
+                $drawX = $targetX + ($targetWidth - $drawWidth) / 2;
+                $drawY = $targetY + ($targetHeight - $drawHeight) / 2;
+
+                $pdf->Image(
+                    $temporaryPath,
+                    $drawX,
+                    $drawY,
+                    $drawWidth,
+                    $drawHeight,
+                );
+
+            } finally {
+                if (is_file($temporaryPath)) {
+                    unlink($temporaryPath);
+                }
+            }
+        }
+    }
+
+
+    // =====================================================
+    // CREATE TEMPORARY IMAGE FILE
+    // =====================================================
+
+    private function createImageTemporaryFile(
+        string $binary,
+        string $mime,
+    ): string {
+        $temporaryBase = tempnam(
+            sys_get_temp_dir(),
+            'procert-image-'
+        );
+
+        if ($temporaryBase === false) {
+            throw new InvalidArgumentException(
+                'Unable to create a temporary certificate image.'
+            );
+        }
+
+        // Convert WebP to PNG for PDF compatibility.
+        if ($mime === 'image/webp') {
+            if (
+                ! function_exists('imagecreatefromstring')
+                || ! function_exists('imagepng')
+            ) {
+                unlink($temporaryBase);
+
+                throw new InvalidArgumentException(
+                    'The server requires GD WebP support to embed WebP images in PDF.'
+                );
+            }
+
+            $image = @imagecreatefromstring($binary);
+
+            if ($image === false) {
+                unlink($temporaryBase);
+
+                throw new InvalidArgumentException(
+                    'The WebP certificate image could not be converted.'
+                );
+            }
+
+            $path = $temporaryBase.'.png';
+
+            $saved = imagepng($image, $path);
+
+            imagedestroy($image);
+            unlink($temporaryBase);
+
+            if (! $saved) {
+                throw new InvalidArgumentException(
+                    'The certificate image could not be converted to PNG.'
+                );
+            }
+
+            return $path;
+        }
+
+        $extension = $mime === 'image/png'
+            ? 'png'
+            : 'jpg';
+
+        $path = $temporaryBase.'.'.$extension;
+
+        if (! rename($temporaryBase, $path)) {
+            unlink($temporaryBase);
+
+            throw new InvalidArgumentException(
+                'Unable to prepare the certificate image.'
+            );
+        }
+
+        $written = file_put_contents(
+            $path,
+            $binary,
+            LOCK_EX,
+        );
+
+        if ($written !== strlen($binary)) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+
+            throw new InvalidArgumentException(
+                'Unable to write the certificate image.'
+            );
+        }
+
+        return $path;
     }
 
     private function wrapText(Fpdi $pdf, string $text, float $maxWidth): array
@@ -287,88 +523,6 @@ class CertificatePdfGenerator
         };
     }
 
-    private function romanMonth(int $month): string
-    {
-        return [
-            1 => 'I',
-            2 => 'II',
-            3 => 'III',
-            4 => 'IV',
-            5 => 'V',
-            6 => 'VI',
-            7 => 'VII',
-            8 => 'VIII',
-            9 => 'IX',
-            10 => 'X',
-            11 => 'XI',
-            12 => 'XII',
-        ][$month] ?? throw new InvalidArgumentException('Bulan sertifikat tidak valid.');
-    }
-
-    /**
-     * Build a certificate number using the format configured in Step 3.
-     *
-     * @param array{
-     *     year: int,
-     *     month: int,
-     *     start_number: int,
-     *     fields?: array,
-     *     separator?: string
-     * } $numberSettings
-     */
-    private function buildCertificateNumber(
-        array $numberSettings,
-        int $sequence,
-    ): string {
-        $fields = $numberSettings['fields'] ?? [];
-
-        if (! is_array($fields) || $fields === []) {
-            return '';
-        }
-
-        $month = (int) $numberSettings['month'];
-        $year = (int) $numberSettings['year'];
-
-        $monthName = \Illuminate\Support\Carbon::createFromDate(
-            $year,
-            $month,
-            1,
-        )
-            ->locale(app()->getLocale())
-            ->translatedFormat('F');
-
-        $values = [];
-
-        foreach ($fields as $field) {
-            if (! is_array($field)) {
-                continue;
-            }
-
-            $value = match ($field['type'] ?? '') {
-                'number' => str_pad(
-                    (string) $sequence,
-                    3,
-                    '0',
-                    STR_PAD_LEFT,
-                ),
-
-                'month' => (string) $month,
-                'roman_month' => $this->romanMonth($month),
-                'month_name' => $monthName,
-                'year' => (string) $year,
-                'text' => (string) ($field['value'] ?? ''),
-                default => '',
-            };
-
-            $values[] = $value;
-        }
-
-        return implode(
-            (string) ($numberSettings['separator'] ?? '/'),
-            $values,
-        );
-    }
-
     /**
      * @param  array{global?: array, individual?: array}  $editSettings
      * @return array{global?: array, individual?: array}
@@ -392,6 +546,7 @@ class CertificatePdfGenerator
     {
         $defaultStyle = [
             'font_family' => 'Manrope',
+            'text_transform' => 'none',
             'font_size' => $element === 'number' ? 14 : 24,
             'color' => '#4042A4',
             'alignment' => 'center',

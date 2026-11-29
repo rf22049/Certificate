@@ -1368,7 +1368,7 @@
     }
 
     // NOMOR SERTIFIKAT
-    function buildNumber() {
+    function buildNumber(recipientIndex = currentIndex) {
         const fields = Array.isArray(numberSettings.fields)
             ? numberSettings.fields
             : [];
@@ -1437,7 +1437,7 @@
                     return String(config.value ?? field.value ?? '');
 
                 case 'number': {
-                    const number = Number(config.start || 1) + currentIndex;
+                    const number = Number(config.start || 1) + recipientIndex;
 
                     return formatNumber(
                         number,
@@ -4313,6 +4313,12 @@
 
         const payload = {
             recipients,
+
+            // Store the exact certificate number displayed in Step 4.
+            certificateNumbers: recipients.map((_, index) => {
+                return buildNumber(index);
+            }),
+
             settings: {
                 global: {
                     name: settings.global.name,

@@ -13,9 +13,6 @@ class CertificateReview extends Controller
     {
         $template = $request->session()->get('template');
         $recipients = $request->session()->get('recipients', []);
-        $numberSettings = $request->session()->get(
-            'certificate_number_settings'
-        );
         $editSettings = $request->session()->get(
             'certificate_edit_settings',
             []
@@ -45,15 +42,32 @@ class CertificateReview extends Controller
             return redirect()->route('recipients.index');
         }
 
-        // CEK PENGATURAN NOMOR
-        if (! is_array($numberSettings)) {
-            return redirect()->route('certificate-number.index');
+        // CEK NOMOR FINAL DARI STEP 4
+        $certificateNumbers = $request->session()->get(
+            'certificate_numbers'
+        );
+
+        if (
+            ! is_array($certificateNumbers)
+            || ! array_is_list($certificateNumbers)
+            || count($certificateNumbers) !== count($recipients)
+            || ! collect($certificateNumbers)->every(
+                fn ($number) => is_string($number) && trim($number) !== ''
+            )
+        ) {
+            return redirect()
+                ->route('certificate-edit.index')
+                ->withErrors([
+                    'certificate_numbers' => __(
+                        'Certificate numbers are missing. Please save Step 4 again.'
+                    ),
+                ]);
         }
 
         return view('certificate.step5', compact(
             'template',
             'recipients',
-            'numberSettings',
+            'certificateNumbers',
             'editSettings'
         ));
     }
