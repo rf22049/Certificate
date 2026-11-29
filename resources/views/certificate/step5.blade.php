@@ -34,6 +34,36 @@
 
                 {{-- KELOMPOK TOMBOL --}}
                 <div class="actions">
+                    <form
+                        action="{{ route('workflow.reset') }}"
+                        method="POST"
+                        class="review-home-form"
+                    >
+                        @csrf
+
+                        <button
+                            type="submit"
+                            class="review-home-button"
+                            title="{{ __('Home') }}"
+                            aria-label="{{ __('Home') }}"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="m3 10 9-7 9 7"/>
+                                <path d="M5 9v11h14V9"/>
+                                <path d="M9 20v-7h6v7"/>
+                            </svg>
+                        </button>
+                    </form>
+                    </a>
+
                     <a href="{{ route('certificate-edit.index', ['back' => 1]) }}"
                     class="review-back-button"
                     aria-label="{{ __('Back to Certificate Editor') }}">
@@ -49,8 +79,54 @@
                         </svg>
                     </a>
 
-                    <a href="{{ route('certificate-export.zip') }}" class="download-button zip">
-                        {{ __('Download (ZIP)') }}
+                    <button
+                        type="button"
+                        class="send-email-button"
+                        id="sendCertificateButton"
+                        disabled
+                        data-label="{{ __('Send Certificate') }}"
+                        data-sending-label="{{ __('Preparing...') }}"
+                        data-sending-label="{{ __('Sending...') }}"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.9"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="2.5" y="4" width="19" height="16" rx="2.5"/>
+                            <path d="m3 6 9 7 9-7"/>
+                        </svg>
+
+                        <span id="sendCertificateLabel">
+                            {{ __('Send Certificate') }}
+                        </span>
+                    </button>
+
+                    <a
+                        href="{{ route('certificate-export.zip') }}"
+                        class="download-button zip"
+                        title="{{ __('Download all certificates as ZIP') }}"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M4 4h11l5 5v11H4z"/>
+                            <path d="M15 4v5h5"/>
+                            <path d="M12 12v6"/>
+                            <path d="m9 15 3 3 3-3"/>
+                        </svg>
+
+                        <span>{{ __('Download (ZIP)') }}</span>
                     </a>
 
                     <a href="{{ route('certificate-export.pdf') }}" class="download-button pdf">
@@ -59,6 +135,124 @@
                 </div>
             </div> 
 
+            <div
+                id="emailFeedback"
+                class="email-feedback"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></div>
+
+            {{-- BULK CERTIFICATE EMAIL MODAL --}}
+            <div
+                class="review-email-modal"
+                id="sendEmailModal"
+                aria-hidden="true"
+                hidden
+            >
+                <div
+                    class="review-email-modal-backdrop"
+                    id="emailModalBackdrop"
+                ></div>
+
+                <section
+                    class="review-email-modal-dialog"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="emailModalTitle"
+                >
+                    <header class="review-email-modal-header">
+                        <div>
+                            <span class="review-email-modal-eyebrow">
+                                PROCERT EMAIL DELIVERY
+                            </span>
+
+                            <h2 id="emailModalTitle">
+                                {{ __('Send certificates') }}
+                            </h2>
+
+                            <p>
+                                {{ __('Choose recipients who should receive their own certificate by email.') }}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="review-email-modal-close"
+                            id="closeEmailModalButton"
+                            aria-label="{{ __('Close') }}"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <path d="m18 6-12 12"/>
+                                <path d="m6 6 12 12"/>
+                            </svg>
+                        </button>
+                    </header>
+
+                    <div class="review-email-modal-counts">
+                        <span id="emailEligibleCount"></span>
+                        <span id="emailSelectedCount">0 {{ __('selected') }}</span>
+                    </div>
+
+                    <div class="review-email-modal-list-heading">
+                        <span>{{ __('Recipient email list') }}</span>
+
+                        <div>
+                            <button
+                                type="button"
+                                id="selectAllEmailRecipients"
+                            >
+                                {{ __('Select all') }}
+                            </button>
+
+                            <button
+                                type="button"
+                                id="clearAllEmailRecipients"
+                            >
+                                {{ __('Clear selection') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <p
+                        class="review-email-modal-notice"
+                        id="emailSelectionNotice"
+                    >
+                        {{ __('You can select up to 100 recipients per batch.') }}
+                    </p>
+
+                    <div
+                        class="review-email-recipient-list"
+                        id="emailRecipientOptions"
+                    ></div>
+
+                    <footer class="review-email-modal-footer">
+                        <p>
+                            {{ __('Each selected recipient will receive a separate email with their own PDF certificate.') }}
+                        </p>
+
+                        <div class="review-email-modal-actions">
+                            <button
+                                type="button"
+                                class="review-email-cancel-button"
+                                id="cancelEmailModalButton"
+                            >
+                                {{ __('Cancel') }}
+                            </button>
+
+                            <button
+                                type="button"
+                                class="review-email-submit-button"
+                                id="sendSelectedCertificatesButton"
+                                disabled
+                            >
+                                {{ __('Send selected') }} (0)
+                            </button>
+                        </div>
+                    </footer>
+                </section>
+            </div>
                 
             {{-- KONTEN REVIEW --}}
             <div class="review-layout">
@@ -165,7 +359,7 @@
 
     <script>
         const recipients = @json($recipients);
-        const numberSettings = @json($numberSettings);
+        const certificateNumbers = @json($certificateNumbers);
         const editSettings = @json($editSettings);
 
         let currentIndex = 0;
@@ -175,162 +369,387 @@
         const textBoxLayer = document.getElementById('textBoxLayer');
         const imageLayer = document.getElementById('imageLayer');
 
-        const romanMonths = {
-            1: 'I', 2: 'II', 3: 'III', 4: 'IV',
-            5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII',
-            9: 'IX', 10: 'X', 11: 'XI', 12: 'XII'
-        };
+        // =====================================================
+        // BULK CERTIFICATE EMAIL DELIVERY
+        // =====================================================
 
-        // MENGHASILKAN NOMOR SERTIFIKAT
-        function buildNumber() {
-            const fields = Array.isArray(numberSettings.fields)
-                ? numberSettings.fields
-                : [];
+        const sendCertificateButton = document.getElementById(
+            'sendCertificateButton'
+        );
 
-            if (fields.length === 0) return '';
+        const sendCertificateLabel = document.getElementById(
+            'sendCertificateLabel'
+        );
 
-            const today = new Date();
+        const emailFeedback = document.getElementById(
+            'emailFeedback'
+        );
 
-            const globalMonth = Number(numberSettings.month);
-            const globalYear = Number(numberSettings.year);
+        const sendEmailModal = document.getElementById(
+            'sendEmailModal'
+        );
 
-            function toRoman(number) {
-                const map = [
-                    [1000, 'M'],
-                    [900, 'CM'],
-                    [500, 'D'],
-                    [400, 'CD'],
-                    [100, 'C'],
-                    [90, 'XC'],
-                    [50, 'L'],
-                    [40, 'XL'],
-                    [10, 'X'],
-                    [9, 'IX'],
-                    [5, 'V'],
-                    [4, 'IV'],
-                    [1, 'I']
-                ];
+        const emailRecipientOptions = document.getElementById(
+            'emailRecipientOptions'
+        );
 
-                if (!Number.isInteger(number) || number < 1 || number > 3999) {
-                    return String(number);
+        const emailEligibleCount = document.getElementById(
+            'emailEligibleCount'
+        );
+
+        const emailSelectedCount = document.getElementById(
+            'emailSelectedCount'
+        );
+
+        const emailSelectionNotice = document.getElementById(
+            'emailSelectionNotice'
+        );
+
+        const closeEmailModalButton = document.getElementById(
+            'closeEmailModalButton'
+        );
+
+        const cancelEmailModalButton = document.getElementById(
+            'cancelEmailModalButton'
+        );
+
+        const emailModalBackdrop = document.getElementById(
+            'emailModalBackdrop'
+        );
+
+        const selectAllEmailRecipients = document.getElementById(
+            'selectAllEmailRecipients'
+        );
+
+        const clearAllEmailRecipients = document.getElementById(
+            'clearAllEmailRecipients'
+        );
+
+        const sendSelectedCertificatesButton = document.getElementById(
+            'sendSelectedCertificatesButton'
+        );
+
+        const sendCertificateUrl = @json(
+            route('certificate-email.send')
+        );
+
+        const MAX_EMAIL_BATCH_SIZE = 100;
+
+        function recipientEmailIsValid(recipient) {
+            const email = String(recipient?.email ?? '').trim();
+
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function getSelectedRecipientIndexes() {
+            return Array.from(
+                emailRecipientOptions.querySelectorAll(
+                    'input[type="checkbox"]:checked'
+                )
+            ).map(checkbox => Number(checkbox.value));
+        }
+
+        function updateSendCertificateButton() {
+            const availableCount = recipients.filter(
+                recipientEmailIsValid
+            ).length;
+
+            const isSending =
+                sendCertificateButton.dataset.sending === 'true';
+
+            sendCertificateButton.disabled =
+                availableCount === 0 || isSending;
+
+            sendCertificateButton.title = availableCount > 0
+                ? @json(__('Select recipients to send certificates.'))
+                : @json(__('No valid email is available for this recipient.'));
+        }
+
+        function updateEmailSelectionState() {
+            const selectedIndexes = getSelectedRecipientIndexes();
+            const selectedCount = selectedIndexes.length;
+
+            emailSelectedCount.textContent =
+                `${selectedCount} ${@json(__('selected'))}`;
+
+            sendSelectedCertificatesButton.textContent =
+                `${@json(__('Send selected'))} (${selectedCount})`;
+
+            sendSelectedCertificatesButton.disabled =
+                selectedCount === 0 ||
+                selectedCount > MAX_EMAIL_BATCH_SIZE ||
+                sendCertificateButton.dataset.sending === 'true';
+        }
+
+        function renderEmailRecipientOptions() {
+            const fragment = document.createDocumentFragment();
+
+            let availableCount = 0;
+
+            recipients.forEach((recipient, index) => {
+                const email = String(recipient.email ?? '').trim();
+                const emailIsValid = recipientEmailIsValid(recipient);
+
+                if (emailIsValid) {
+                    availableCount++;
                 }
 
-                let result = '';
+                const label = document.createElement('label');
 
-                for (const [value, symbol] of map) {
-                    while (number >= value) {
-                        result += symbol;
-                        number -= value;
+                label.className = 'review-email-recipient-option';
+
+                if (!emailIsValid) {
+                    label.classList.add('is-disabled');
+                }
+
+                const checkbox = document.createElement('input');
+
+                checkbox.type = 'checkbox';
+                checkbox.value = String(index);
+                checkbox.disabled = !emailIsValid;
+
+                checkbox.addEventListener('change', () => {
+                    const selectedCount = getSelectedRecipientIndexes().length;
+
+                    if (selectedCount > MAX_EMAIL_BATCH_SIZE) {
+                        checkbox.checked = false;
+
+                        emailSelectionNotice.textContent =
+                            @json(__('Maximum 100 recipients per batch.'));
+                    } else {
+                        emailSelectionNotice.textContent =
+                            @json(__('You can select up to 100 recipients per batch.'));
                     }
-                }
 
-                return result;
-            }
+                    updateEmailSelectionState();
+                });
 
-            function formatNumber(value, style, padding = 3) {
-                if (style === 'padded') {
-                    return String(value).padStart(padding, '0');
-                }
+                const details = document.createElement('span');
 
-                if (style === 'roman_upper' || style === 'roman_lower') {
-                    const roman = toRoman(value);
+                details.className = 'review-email-recipient-details';
 
-                    return style === 'roman_lower'
-                        ? roman.toLowerCase()
-                        : roman;
-                }
+                const name = document.createElement('span');
 
-                return String(value);
-            }
+                name.className = 'review-email-recipient-name';
+                name.textContent = recipient.name || `Recipient ${index + 1}`;
 
-            function ordinal(value) {
-                const lastTwo = value % 100;
+                const address = document.createElement('span');
 
-                if (lastTwo >= 11 && lastTwo <= 13) {
-                    return `${value}th`;
-                }
+                address.className = 'review-email-recipient-address';
+                address.textContent = emailIsValid
+                    ? email
+                    : @json(__('No email address available'));
 
-                return `${value}${({ 1: 'st', 2: 'nd', 3: 'rd' }[value % 10] || 'th')}`;
-            }
-
-            function localizedMonthName(month) {
-                return new Intl.DateTimeFormat(
-                    document.documentElement.lang || undefined,
-                    { month: 'long' }
-                ).format(new Date(globalYear, month - 1, 1));
-            }
-
-            const values = fields.map(field => {
-                const config = field.config || {};
-
-                switch (field.type) {
-                    case 'text':
-                    case 'code':
-                        return String(config.value ?? field.value ?? '');
-
-                    case 'number': {
-                        const number =
-                            Number(config.start || 1) + currentIndex;
-
-                        return formatNumber(
-                            number,
-                            config.style || 'plain',
-                            Number(config.padding || 3)
-                        );
-                    }
-
-                    case 'month': {
-                        const month = config.mode === 'auto'
-                            ? globalMonth
-                            : Number(config.month);
-
-                        if (config.style === 'roman_upper') {
-                            return toRoman(month);
-                        }
-
-                        if (config.style === 'roman_lower') {
-                            return toRoman(month).toLowerCase();
-                        }
-
-                        if (config.style === 'month_name') {
-                            return localizedMonthName(month);
-                        }
-
-                        return String(month);
-                    }
-
-                    case 'date': {
-                        const day = config.mode === 'auto'
-                            ? today.getDate()
-                            : Number(config.date);
-
-                        if (!day) return '';
-
-                        if (config.style === 'ordinal') {
-                            return ordinal(day);
-                        }
-
-                        if (config.style === 'padded') {
-                            return String(day).padStart(2, '0');
-                        }
-
-                        return String(day);
-                    }
-
-                    case 'year':
-                        return String(
-                            config.mode === 'auto'
-                                ? globalYear
-                                : config.year
-                        );
-
-                    default:
-                        return String(config.value ?? field.value ?? '');
-                }
+                details.append(name, address);
+                label.append(checkbox, details);
+                fragment.appendChild(label);
             });
 
-            return values.join(numberSettings.separator || '/');
+            emailRecipientOptions.replaceChildren(fragment);
+
+            emailEligibleCount.textContent =
+                `${availableCount} ${@json(__('valid email recipients'))}`;
+
+            emailSelectionNotice.textContent =
+                @json(__('You can select up to 100 recipients per batch.'));
+
+            updateEmailSelectionState();
         }
+
+        function showEmailFeedback(message, type) {
+            emailFeedback.hidden = false;
+            emailFeedback.textContent = message;
+
+            emailFeedback.classList.remove(
+                'is-success',
+                'is-error'
+            );
+
+            emailFeedback.classList.add(
+                type === 'success'
+                    ? 'is-success'
+                    : 'is-error'
+            );
+        }
+
+        function openEmailModal() {
+            renderEmailRecipientOptions();
+
+            sendEmailModal.hidden = false;
+
+            sendEmailModal.setAttribute(
+                'aria-hidden',
+                'false'
+            );
+
+            document.body.classList.add(
+                'review-email-modal-open'
+            );
+
+            closeEmailModalButton.focus();
+        }
+
+        function closeEmailModal() {
+            sendEmailModal.hidden = true;
+
+            sendEmailModal.setAttribute(
+                'aria-hidden',
+                'true'
+            );
+
+            document.body.classList.remove(
+                'review-email-modal-open'
+            );
+        }
+
+        sendCertificateButton.addEventListener('click', () => {
+            if (sendCertificateButton.dataset.sending === 'true') {
+                return;
+            }
+
+            emailFeedback.hidden = true;
+
+            openEmailModal();
+        });
+
+        closeEmailModalButton.addEventListener(
+            'click',
+            closeEmailModal
+        );
+
+        cancelEmailModalButton.addEventListener(
+            'click',
+            closeEmailModal
+        );
+
+        emailModalBackdrop.addEventListener(
+            'click',
+            closeEmailModal
+        );
+
+        document.addEventListener('keydown', event => {
+            if (
+                event.key === 'Escape' &&
+                !sendEmailModal.hidden
+            ) {
+                closeEmailModal();
+            }
+        });
+
+        selectAllEmailRecipients.addEventListener('click', () => {
+            const availableCheckboxes = Array.from(
+                emailRecipientOptions.querySelectorAll(
+                    'input[type="checkbox"]:not(:disabled)'
+                )
+            );
+
+            availableCheckboxes
+                .slice(0, MAX_EMAIL_BATCH_SIZE)
+                .forEach(checkbox => {
+                    checkbox.checked = true;
+                });
+
+            emailSelectionNotice.textContent =
+                availableCheckboxes.length > MAX_EMAIL_BATCH_SIZE
+                    ? @json(__('Only the first 100 eligible recipients were selected.'))
+                    : @json(__('You can select up to 100 recipients per batch.'));
+
+            updateEmailSelectionState();
+        });
+
+        clearAllEmailRecipients.addEventListener('click', () => {
+            emailRecipientOptions
+                .querySelectorAll('input[type="checkbox"]')
+                .forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+
+            emailSelectionNotice.textContent =
+                @json(__('You can select up to 100 recipients per batch.'));
+
+            updateEmailSelectionState();
+        });
+
+        sendSelectedCertificatesButton.addEventListener('click', async () => {
+            const selectedIndexes = getSelectedRecipientIndexes();
+
+            if (selectedIndexes.length === 0) {
+                return;
+            }
+
+            if (selectedIndexes.length > MAX_EMAIL_BATCH_SIZE) {
+                emailSelectionNotice.textContent =
+                    @json(__('Maximum 100 recipients per batch.'));
+
+                return;
+            }
+
+            if (sendCertificateButton.dataset.sending === 'true') {
+                return;
+            }
+
+            sendCertificateButton.dataset.sending = 'true';
+
+            sendCertificateLabel.textContent =
+                sendCertificateButton.dataset.sendingLabel;
+
+            sendCertificateButton.disabled = true;
+            sendSelectedCertificatesButton.disabled = true;
+            sendSelectedCertificatesButton.textContent =
+                @json(__('Preparing...'));
+
+            emailFeedback.hidden = true;
+
+            try {
+                const response = await fetch(sendCertificateUrl, {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+
+                        'X-CSRF-TOKEN': document.querySelector(
+                            'meta[name="csrf-token"]'
+                        ).content
+                    },
+
+                    body: JSON.stringify({
+                        recipientIndices: selectedIndexes
+                    })
+                });
+
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message ||
+                        @json(__('Unable to queue certificate emails. Please try again.'))
+                    );
+                }
+
+                closeEmailModal();
+
+                showEmailFeedback(
+                    result.message,
+                    'success'
+                );
+
+            } catch (error) {
+                showEmailFeedback(
+                    error.message,
+                    'error'
+                );
+
+            } finally {
+                delete sendCertificateButton.dataset.sending;
+
+                sendCertificateLabel.textContent =
+                    sendCertificateButton.dataset.label;
+
+                updateSendCertificateButton();
+                updateEmailSelectionState();
+            }
+        });
 
         // MENGAMBIL STYLE DARI STEP 4
         function getStyle(element) {
@@ -413,7 +832,7 @@
             renderElement(
                 numberElement,
                 getStyle('number'),
-                buildNumber()
+                certificateNumbers[currentIndex] ?? ''
             );
 
             textBoxLayer.replaceChildren();
@@ -452,6 +871,8 @@
             document.querySelectorAll('.recipient-item').forEach((item, index) => {
                 item.classList.toggle('active', index === currentIndex);
             });
+
+            updateSendCertificateButton();
         }
 
         // PILIH NAMA

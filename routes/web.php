@@ -10,6 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [TemplateUploadController::class, 'index'])->name('home');
+Route::post('/workflow/reset', [
+    TemplateUploadController::class,
+    'reset',
+])->name('workflow.reset');
+
 Route::post('/language', function (Request $request) {
     $validated = $request->validate([
         'locale' => ['required', 'in:id,en'],
@@ -84,6 +89,13 @@ Route::get('/certificate-export/pdf', [CertificateExportController::class, 'pdf'
 Route::get('/certificate-export/zip', [CertificateExportController::class, 'zip'])
     ->middleware('throttle:5,1')
     ->name('certificate-export.zip');
+
+Route::post('/certificate-email', [
+    CertificateExportController::class,
+    'email',
+])
+    ->middleware('throttle:10,1')
+    ->name('certificate-email.send');
 
  Route::post('/certificate-number/formats', [
     CertificateNumberController::class,

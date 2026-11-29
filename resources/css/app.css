@@ -3673,33 +3673,514 @@ html[data-theme="dark"] #certificate-editor .apply-all-cancel {
     gap: 10px;
 }
 
+.review-page .review-home-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.review-page .review-home-button {
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.review-page .review-home-button,
 .review-page .review-back-button {
     display: inline-flex;
-    width: 44px;
-    min-width: 44px;
-    height: 42px;
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
     align-items: center;
     justify-content: center;
-    border: 0;
-    border-radius: 8px;
-    background: #2454ff;
-    color: #fff;
+    border: 1px solid #dfe5ef;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #315efb;
     text-decoration: none;
-    transition: background .2s ease;
+    transition:
+        background .18s ease,
+        border-color .18s ease,
+        transform .18s ease;
 }
 
+.review-page .review-home-button:hover,
 .review-page .review-back-button:hover {
-    background: #1945e8;
+    border-color: #315efb;
+    background: #f3f6ff;
 }
 
+.review-page .review-home-button:active,
+.review-page .review-back-button:active {
+    transform: scale(.96);
+}
+
+.review-page .review-home-button svg,
 .review-page .review-back-button svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.5;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.review-page .send-email-button {
+    display: inline-flex;
+    min-width: 164px;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 18px;
+    border: 1px solid #315efb;
+    border-radius: 12px;
+    background: #315efb;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease,
+        transform .18s ease;
+}
+
+.review-page .send-email-button:hover:not(:disabled) {
+    border-color: #234be3;
+    background: #234be3;
+    box-shadow: 0 4px 12px rgba(49, 95, 251, .2);
+}
+
+.review-page .send-email-button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.review-page .send-email-button:disabled {
+    border-color: #dfe5ef;
+    background: #edf0f6;
+    color: #aab2c0;
+    cursor: not-allowed;
+}
+
+.review-page .send-email-button svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+}
+
+.review-page .email-feedback {
+    margin: -5px 0 14px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.review-page .email-feedback[hidden] {
+    display: none !important;
+}
+
+.review-page .email-feedback.is-success {
+    border: 1px solid #c5ead4;
+    background: #f0faf4;
+    color: #187348;
+}
+
+.review-page .email-feedback.is-error {
+    border: 1px solid #f1cccc;
+    background: #fff4f4;
+    color: #b94141;
+}
+
+/* =========================================================
+   STEP 5 — BULK EMAIL MODAL
+========================================================= */
+
+.review-email-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.review-email-modal[hidden] {
+    display: none !important;
+}
+
+body.review-email-modal-open {
+    overflow: hidden;
+}
+
+.review-email-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, .52);
+    backdrop-filter: blur(4px);
+    animation: email-modal-fade .18s ease;
+}
+
+.review-email-modal-dialog {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: min(560px, 100%);
+    max-height: min(760px, calc(100vh - 40px));
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #e5eaf3;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 22px 70px rgba(15, 23, 42, .2);
+    animation: email-modal-appear .2s ease;
+}
+
+.review-email-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 24px 24px 18px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.review-email-modal-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+    color: #315efb;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+}
+
+.review-email-modal-header h2 {
+    margin: 0;
+    color: #1c2433;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.review-email-modal-header p {
+    margin: 7px 0 0;
+    color: #8993a4;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.review-email-modal-close {
+    display: inline-flex;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e5eaf3;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #778297;
+    cursor: pointer;
+    transition: .18s ease;
+}
+
+.review-email-modal-close:hover {
+    border-color: #f0b9b9;
+    background: #fff4f4;
+    color: #d34c4c;
+}
+
+.review-email-modal-close svg {
+    width: 16px;
+    height: 16px;
+}
+
+.review-email-modal-counts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 24px;
+    background: #f7f9fd;
+    color: #657187;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#emailSelectedCount {
+    color: #315efb;
+}
+
+.review-email-modal-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px 8px;
+    color: #30394a;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.review-email-modal-list-heading > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.review-email-modal-list-heading button {
+    padding: 3px 0;
+    border: 0;
+    background: transparent;
+    color: #315efb;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.review-email-modal-list-heading button:hover {
+    color: #193fc7;
+    text-decoration: underline;
+}
+
+.review-email-modal-notice {
+    margin: 0;
+    padding: 0 24px 10px;
+    color: #8993a4;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.review-email-recipient-list {
+    display: flex;
+    min-height: 100px;
+    max-height: min(42vh, 380px);
+    flex-direction: column;
+    gap: 7px;
+    overflow-y: auto;
+    padding: 0 24px 18px;
+}
+
+.review-email-recipient-option {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 13px;
+    border: 1px solid #e8edf5;
+    border-radius: 11px;
+    background: #ffffff;
+    cursor: pointer;
+    transition:
+        background .16s ease,
+        border-color .16s ease;
+}
+
+.review-email-recipient-option:hover:not(.is-disabled) {
+    border-color: #b9c9ff;
+    background: #f7f9ff;
+}
+
+.review-email-recipient-option:has(input:checked) {
+    border-color: #9eb3ff;
+    background: #f1f5ff;
+}
+
+.review-email-recipient-option input {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    accent-color: #315efb;
+    cursor: pointer;
+}
+
+.review-email-recipient-option.is-disabled {
+    background: #f7f8fa;
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.review-email-recipient-details {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.review-email-recipient-name {
+    overflow: hidden;
+    color: #30394a;
+    font-size: 12px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.review-email-recipient-address {
+    overflow: hidden;
+    color: #8993a4;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.review-email-modal-footer {
+    padding: 16px 24px 20px;
+    border-top: 1px solid #edf0f5;
+    background: #ffffff;
+}
+
+.review-email-modal-footer > p {
+    margin: 0 0 14px;
+    color: #8993a4;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.review-email-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+}
+
+.review-email-modal-actions button {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .18s ease;
+}
+
+.review-email-cancel-button {
+    border: 1px solid #e1e6ef;
+    background: #ffffff;
+    color: #657187;
+}
+
+.review-email-cancel-button:hover {
+    background: #f5f7fb;
+}
+
+.review-email-submit-button {
+    border: 1px solid #315efb;
+    background: #315efb;
+    color: #ffffff;
+}
+
+.review-email-submit-button:hover:not(:disabled) {
+    border-color: #234be3;
+    background: #234be3;
+}
+
+.review-email-submit-button:disabled {
+    border-color: #e3e7ee;
+    background: #edf0f6;
+    color: #aab2c0;
+    cursor: not-allowed;
+}
+
+html[data-theme="dark"] .review-email-modal-dialog {
+    border-color: #30394b;
+    background: #141d2c;
+}
+
+html[data-theme="dark"] .review-email-modal-header,
+html[data-theme="dark"] .review-email-modal-footer {
+    border-color: #30394b;
+    background: #141d2c;
+}
+
+html[data-theme="dark"] .review-email-modal-header h2,
+html[data-theme="dark"] .review-email-modal-list-heading,
+html[data-theme="dark"] .review-email-recipient-name {
+    color: #edf1fa;
+}
+
+html[data-theme="dark"] .review-email-modal-counts {
+    background: #101827;
+    color: #aab3c5;
+}
+
+html[data-theme="dark"] .review-email-recipient-option {
+    border-color: #39445a;
+    background: #101827;
+}
+
+html[data-theme="dark"] .review-email-recipient-option:hover:not(.is-disabled),
+html[data-theme="dark"] .review-email-recipient-option:has(input:checked) {
+    border-color: #536da8;
+    background: #263552;
+}
+
+html[data-theme="dark"] .review-email-recipient-option.is-disabled {
+    background: #182235;
+}
+
+html[data-theme="dark"] .review-email-modal-close,
+html[data-theme="dark"] .review-email-cancel-button {
+    border-color: #39445a;
+    background: #182235;
+    color: #dce5f8;
+}
+
+@keyframes email-modal-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes email-modal-appear {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 560px) {
+    .review-email-modal {
+        padding: 10px;
+    }
+
+    .review-email-modal-dialog {
+        max-height: calc(100vh - 20px);
+        border-radius: 14px;
+    }
+
+    .review-email-modal-header {
+        padding: 19px 17px 15px;
+    }
+
+    .review-email-modal-counts {
+        padding-inline: 17px;
+    }
+
+    .review-email-modal-list-heading {
+        padding-inline: 17px;
+    }
+
+    .review-email-modal-notice {
+        padding-inline: 17px;
+    }
+
+    .review-email-recipient-list {
+        padding-inline: 17px;
+    }
+
+    .review-email-modal-footer {
+        padding: 14px 17px 17px;
+    }
 }
 
 .review-page .download-button {
@@ -3738,9 +4219,24 @@ html[data-theme="dark"] #certificate-editor .apply-all-cancel {
 }
 
 .review-page .download-button.zip {
-    background: #e8c900;
-    border-color: #e8c900;
-    color: #242424;
+    border-color: #233b78;
+    background: #233b78;
+    color: #ffffff;
+}
+
+.review-page .download-button.zip:hover:not(:disabled) {
+    background: #1b2f63;
+    border-color: #1b2f63;
+}
+
+.review-page .download-button svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+
+.review-page .download-button.zip {
+    gap: 8px;
 }
 
 .review-page .download-button.pdf {
@@ -4114,10 +4610,11 @@ html[data-theme="dark"] .review-page .recipient-email-indicator {
         gap: 8px;
     }
 
+    .review-page .review-home-button,
     .review-page .review-back-button {
-        width: 42px;
-        min-width: 42px;
-        min-height: 40px;
+        width: 46px;
+        min-width: 46px;
+        height: 46px;
     }
 
     .review-page .download-button {
@@ -4163,6 +4660,17 @@ html[data-theme="dark"] .review-page .recipient-email-indicator {
 
     .review-page .pagination {
         margin-top: 9px;
+    }
+
+    .review-page .actions {
+        flex-wrap: wrap;
+    }
+
+    .review-page .send-email-button {
+        min-width: 0;
+        min-height: 46px;
+        flex: 1 1 150px;
+        font-size: 12px;
     }
 }
 
