@@ -394,6 +394,103 @@
                 value="{{ old('year', $selectedYear) }}"
             >
         </form>
+
+
+        {{-- SAVE FORMAT MODAL --}}
+        <div
+            class="number-save-modal"
+            id="saveFormatModal"
+            aria-hidden="true"
+            hidden
+        >
+            <div class="number-save-modal-backdrop" data-close-save-modal></div>
+
+            <section
+                class="number-save-modal-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="saveFormatModalTitle"
+                aria-describedby="saveFormatModalDescription"
+            >
+                <button
+                    type="button"
+                    class="number-save-modal-close"
+                    id="closeSaveFormatModal"
+                    aria-label="{{ __('Close dialog') }}"
+                >
+                    &times;
+                </button>
+
+                <div class="number-save-modal-icon">
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
+                        <path d="M17 21v-8H7v8"/>
+                        <path d="M7 3v5h8"/>
+                    </svg>
+                </div>
+
+                <div class="number-save-modal-heading">
+                    <h2 id="saveFormatModalTitle">
+                        {{ __('Save Format') }}
+                    </h2>
+
+                    <p id="saveFormatModalDescription">
+                        {{ __('Give your format a name so you can find and reuse it later.') }}
+                    </p>
+                </div>
+
+                <form id="saveFormatModalForm" class="number-save-modal-form">
+                    <label for="saveFormatName">
+                        {{ __('Format Name') }}
+                    </label>
+
+                    <input
+                        type="text"
+                        id="saveFormatName"
+                        name="format_name"
+                        maxlength="100"
+                        placeholder="{{ __('Example: Department Certificate Format') }}"
+                        autocomplete="off"
+                        required
+                    >
+
+                    <p
+                        class="number-save-modal-error"
+                        id="saveFormatModalError"
+                        role="alert"
+                        hidden
+                    ></p>
+
+                    <div class="number-save-modal-actions">
+                        <button
+                            type="button"
+                            class="number-save-modal-cancel"
+                            id="cancelSaveFormat"
+                        >
+                            {{ __('Cancel') }}
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="number-save-modal-submit"
+                            id="confirmSaveFormat"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
+                                <path d="M17 21v-8H7v8"/>
+                                <path d="M7 3v5h8"/>
+                            </svg>
+
+                            <span>{{ __('Save Format') }}</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </div>
     </main>
 </div>
 
@@ -1758,16 +1855,85 @@
         });
     });
 
-    document.getElementById('saveFormatButton').addEventListener('click', async () => {
-        const name = window.prompt(messages.enterFormatName);
 
-        if (!name || !name.trim()) return;
+    const saveFormatModal = document.getElementById('saveFormatModal');
+    const saveFormatModalForm = document.getElementById('saveFormatModalForm');
+    const saveFormatNameInput = document.getElementById('saveFormatName');
+    const saveFormatModalError = document.getElementById('saveFormatModalError');
+    const confirmSaveFormatButton = document.getElementById('confirmSaveFormat');
+
+    const saveFormatButton = document.getElementById('saveFormatButton');
+
+    function openSaveFormatModal() {
+        saveFormatModal.hidden = false;
+        saveFormatModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('number-save-modal-open');
+
+        saveFormatNameInput.value = formatName !== messages.untitledFormat
+            ? formatName
+            : '';
+
+        saveFormatModalError.hidden = true;
+        saveFormatModalError.textContent = '';
+
+        requestAnimationFrame(() => {
+            saveFormatNameInput.focus();
+        });
+    }
+
+    function closeSaveFormatModal(force = false) {
+        // Prevent closing while saving, except after successful submission.
+        if (confirmSaveFormatButton.disabled && !force) return;
+
+        saveFormatModal.hidden = true;
+        saveFormatModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('number-save-modal-open');
+
+        saveFormatButton.focus();
+    }
+
+    saveFormatButton.addEventListener('click', openSaveFormatModal);
+
+    document.getElementById('closeSaveFormatModal')
+        .addEventListener('click', closeSaveFormatModal);
+
+    document.getElementById('cancelSaveFormat')
+        .addEventListener('click', closeSaveFormatModal);
+
+    saveFormatModal.querySelectorAll('[data-close-save-modal]')
+        .forEach(element => {
+            element.addEventListener('click', closeSaveFormatModal);
+        });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !saveFormatModal.hidden) {
+            closeSaveFormatModal();
+        }
+    });
+
+    saveFormatModalForm.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const name = saveFormatNameInput.value.trim();
+
+        if (!name) {
+            saveFormatModalError.textContent = @json(__('Please enter a format name.'));
+            saveFormatModalError.hidden = false;
+            saveFormatNameInput.focus();
+            return;
+        }
 
         const payload = {
-            name: name.trim(),
+            name,
             separator: separator.value || ' ',
             fields: serializeFields(),
         };
+
+        confirmSaveFormatButton.disabled = true;
+        confirmSaveFormatButton.querySelector('span').textContent =
+            @json(__('Saving...'));
+
+        saveFormatModalError.hidden = true;
 
         try {
             const response = await fetch(
@@ -1777,7 +1943,9 @@
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'X-CSRF-TOKEN': document.querySelector(
+                            'meta[name="csrf-token"]'
+                        ).content,
                     },
                     body: JSON.stringify(payload),
                 }
@@ -1786,31 +1954,32 @@
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error( result.message || messages.saveFormatFailed);
+                throw new Error(result.message || messages.saveFormatFailed);
             }
 
             const saved = result.format;
-
             savedFormats.unshift(saved);
             renderSavedFormats(savedFormats);
 
+            // Close modal after successful save.
+            closeSaveFormatModal(true);
+
             showFormatToast(
                 messages.formatSavedTitle,
-                messages.formatSavedDescription.replace(
-                    ':name',
-                    saved.name
-                )
+                messages.formatSavedDescription.replace(':name', saved.name)
             );
 
             feedback.textContent = '';
             feedback.classList.remove('is-error');
 
         } catch (error) {
-            showFormatToast(
-                messages.saveFormatFailedTitle,
-                error.message,
-                true
-            );
+            saveFormatModalError.textContent = error.message;
+            saveFormatModalError.hidden = false;
+
+        } finally {
+            confirmSaveFormatButton.disabled = false;
+            confirmSaveFormatButton.querySelector('span').textContent =
+                @json(__('Save Format'));
         }
     });
 
