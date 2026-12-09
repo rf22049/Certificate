@@ -26,6 +26,15 @@
                 id="formatNamePayload"
                 value="{{ __('Untitled Format') }}"
             >
+
+            @if ($selectedNumberWasUsed)
+                <p class="number-notice is-visible is-warning" role="status">
+                    {{ __('Number :number has already been used in :year. You can still reuse it.', [
+                        'number' => str_pad((string) $initialStartNumber, 3, '0', STR_PAD_LEFT),
+                        'year' => $selectedYear,
+                    ]) }}
+                </p>
+            @endif
             
             {{-- =====================================================
                 STAGE 1 — KOLOM FORMAT

@@ -62,8 +62,6 @@
                             </svg>
                         </button>
                     </form>
-                    </a>
-
                     <a href="{{ route('certificate-edit.index', ['back' => 1]) }}"
                     class="review-back-button"
                     aria-label="{{ __('Back to Certificate Editor') }}">
@@ -85,7 +83,6 @@
                         id="sendCertificateButton"
                         disabled
                         data-label="{{ __('Send Certificate') }}"
-                        data-sending-label="{{ __('Preparing...') }}"
                         data-sending-label="{{ __('Sending...') }}"
                     >
                         <svg
@@ -432,6 +429,9 @@
         const sendCertificateUrl = @json(
             route('certificate-email.send')
         );
+        const emailStatusUrlTemplate = @json(
+            route('certificate-email.status', ['batchId' => '__BATCH_ID__'])
+        );
 
         const MAX_EMAIL_BATCH_SIZE = 100;
 
@@ -569,6 +569,59 @@
                 type === 'success'
                     ? 'is-success'
                     : 'is-error'
+            );
+        }
+
+        async function monitorEmailBatch(statusUrl) {
+            for (let attempt = 0; attempt < 180; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 5000));
+
+                try {
+                    const response = await fetch(statusUrl, {
+                        headers: { 'Accept': 'application/json' },
+                        cache: 'no-store',
+                    });
+                    const result = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.message ||
+                            @json(__('Unable to check email delivery status.'))
+                        );
+                    }
+
+                    if ([
+                        'completed',
+                        'completed_with_errors',
+                        'failed',
+                    ].includes(result.status)) {
+                        const message = result.status === 'failed'
+                            ? @json(__('Certificate email delivery failed.'))
+                            : @json(__('Email delivery completed: :sent sent, :failed failed.'))
+                                .replace(':sent', String(result.sentCount))
+                                .replace(':failed', String(result.failedCount));
+                        const failedNames = result.failedRecipientNames ?? [];
+                        const details = failedNames.length > 0
+                            ? ` ${@json(__('Failed recipients:'))} ${failedNames.join(', ')}`
+                            : '';
+
+                        showEmailFeedback(
+                            message + details,
+                            result.status === 'completed' ? 'success' : 'error'
+                        );
+
+                        return;
+                    }
+                } catch (error) {
+                    showEmailFeedback(error.message, 'error');
+
+                    return;
+                }
+            }
+
+            showEmailFeedback(
+                @json(__('Email delivery is still processing.')),
+                'error'
             );
         }
 
@@ -732,6 +785,12 @@
                 showEmailFeedback(
                     result.message,
                     'success'
+                );
+                void monitorEmailBatch(
+                    emailStatusUrlTemplate.replace(
+                        '__BATCH_ID__',
+                        encodeURIComponent(result.batchId)
+                    )
                 );
 
             } catch (error) {

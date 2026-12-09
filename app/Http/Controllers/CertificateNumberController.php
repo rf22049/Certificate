@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CertificateNumberSequence;
 use App\Models\CertificateNumberFormat;
+use App\Models\CertificateNumberSequence;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CertificateNumberController extends Controller
 {
+    private const MAX_SAVED_FORMATS = 50;
+
     public function index(Request $request): View|RedirectResponse
     {
         if ($request->boolean('back')) {
@@ -105,7 +109,10 @@ class CertificateNumberController extends Controller
             'selectedNumberWasUsed' => $selectedNumberWasUsed,
             'initialStartNumber' => $initialStartNumber,
             'numberSettings' => $numberSettings,
-            'savedFormats' => CertificateNumberFormat::query()->latest()->get(['id', 'name', 'fields', 'separator']),
+            'savedFormats' => CertificateNumberFormat::query()
+                ->where('session_owner_id', $this->sessionOwnerId($request))
+                ->latest()
+                ->get(['id', 'name', 'fields', 'separator']),
         ]);
     }
 
@@ -129,8 +136,7 @@ class CertificateNumberController extends Controller
         }
 
         $decodedFields = json_decode((string) $request->input('fields', '[]'), true);
-        $decodedFields = is_array($decodedFields)? $decodedFields: [];
-
+        $decodedFields = is_array($decodedFields) ? $decodedFields : [];
 
         /*
         |--------------------------------------------------------------------------
@@ -149,7 +155,7 @@ class CertificateNumberController extends Controller
         */
 
         foreach ($decodedFields as &$field) {
-            if (!is_array($field)) {
+            if (! is_array($field)) {
                 continue;
             }
 
@@ -158,10 +164,10 @@ class CertificateNumberController extends Controller
                 : [];
             $dateValue = $field['config']['date'] ?? null;
 
-
             // Empty manual date.
             if ($dateValue === '') {
                 $field['config']['date'] = null;
+
                 continue;
             }
 
@@ -177,7 +183,6 @@ class CertificateNumberController extends Controller
         }
 
         unset($field);
-
 
         $request->merge([
             'fields' => $decodedFields,
@@ -216,7 +221,7 @@ class CertificateNumberController extends Controller
             'fields.*.config.start' => ['nullable', 'integer', 'min:1', 'max:4294967295'],
             'fields.*.config.padding' => ['nullable', 'integer', 'between:1,10'],
             'fields.*.config.month' => ['nullable', 'integer', 'between:1,12'],
-            'fields.*.config.date' => ['nullable', 'integer', 'between:1,31',],
+            'fields.*.config.date' => ['nullable', 'integer', 'between:1,31'],
             'fields.*.config.year' => ['nullable', 'integer', 'between:2000,2100'],
         ]);
 
@@ -273,9 +278,22 @@ class CertificateNumberController extends Controller
             ->with('status', __('Certificate number settings saved successfully.'));
     }
 
-
-    public function saveFormat(Request $request)
+    public function saveFormat(Request $request): JsonResponse
     {
+        $sessionOwnerId = $this->sessionOwnerId($request);
+
+        if (
+            CertificateNumberFormat::query()
+                ->where('session_owner_id', $sessionOwnerId)
+                ->count() >= self::MAX_SAVED_FORMATS
+        ) {
+            return response()->json([
+                'message' => __('You can save up to :count formats per session.', [
+                    'count' => self::MAX_SAVED_FORMATS,
+                ]),
+            ], 429);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'separator' => ['nullable', 'string', 'max:20'],
@@ -378,6 +396,7 @@ class CertificateNumberController extends Controller
             'name' => $validated['name'],
             'fields' => $fields,
             'separator' => (string) ($validated['separator'] ?? ' '),
+            'session_owner_id' => $sessionOwnerId,
         ]);
 
         return response()->json([
@@ -392,12 +411,30 @@ class CertificateNumberController extends Controller
     }
 
     public function destroyFormat(
-        CertificateNumberFormat $format
-    ) {
+        Request $request,
+        CertificateNumberFormat $format,
+    ): JsonResponse {
+        abort_unless(
+            $format->session_owner_id === $this->sessionOwnerId($request),
+            404,
+        );
+
         $format->delete();
 
         return response()->json([
             'message' => __('Format deleted successfully.'),
         ]);
+    }
+
+    private function sessionOwnerId(Request $request): string
+    {
+        $ownerId = $request->session()->get('certificate_number_format_owner');
+
+        if (! is_string($ownerId) || ! Str::isUuid($ownerId)) {
+            $ownerId = (string) Str::uuid();
+            $request->session()->put('certificate_number_format_owner', $ownerId);
+        }
+
+        return $ownerId;
     }
 }

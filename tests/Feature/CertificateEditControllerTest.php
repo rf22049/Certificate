@@ -67,6 +67,7 @@ class CertificateEditControllerTest extends TestCase
         $secondRecipientTextBox['content'] = 'Teks Bima';
         $secondRecipientTextBox['x'] = 75;
         $payload['recipients'][] = ['name' => 'Bima Putra', 'note' => ''];
+        $payload['certificateNumbers'][] = 'CERT-22';
         $payload['settings']['individual'][1] = [
             'textBoxes' => [$secondRecipientTextBox],
         ];
@@ -140,30 +141,33 @@ class CertificateEditControllerTest extends TestCase
             'underline' => false,
             'x' => 25,
             'y' => 80,
+            'text_transform' => 'none',
         ];
 
         return [
             'recipients' => [['name' => 'Ayu Lestari', 'note' => '']],
+            'certificateNumbers' => ['CERT-21'],
             'settings' => [
                 'syncTextBoxes' => false,
                 'global' => [
                     'name' => $style,
                     'number' => array_merge($style, ['font_size' => 14, 'y' => 70]),
                     'textBoxes' => [],
+                    'imageBoxes' => [],
                 ],
                 'individual' => [
                     0 => [
                         'textBoxes' => [
-                        array_merge($style, [
-                            'id' => 'text-first',
-                            'content' => $customText,
-                        ]),
-                        array_merge($style, [
-                            'id' => 'text-second',
-                            'content' => 'Teks kedua',
-                            'x' => 75,
-                        ]),
-                    ],
+                            array_merge($style, [
+                                'id' => 'text-first',
+                                'content' => $customText,
+                            ]),
+                            array_merge($style, [
+                                'id' => 'text-second',
+                                'content' => 'Teks kedua',
+                                'x' => 75,
+                            ]),
+                        ],
                     ],
                 ],
             ],

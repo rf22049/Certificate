@@ -42,7 +42,7 @@ Route::get('/templates/gallery/{id}/preview', [TemplateUploadController::class, 
 Route::get('/templates/preview', [TemplateUploadController::class, 'preview'])->name('templates.preview');
 Route::post('/templates/select/{id}', [TemplateUploadController::class, 'select'])
     ->name('templates.select');
-    
+
 Route::delete('/templates', [TemplateUploadController::class, 'destroy'])->name('templates.destroy');
 
 Route::get('/recipients', [RecipientController::class, 'index'])->name('recipients.index');
@@ -69,8 +69,9 @@ Route::post('/recipients/continue', [RecipientController::class, 'next'])->name(
 Route::get('/certificate-number', [CertificateNumberController::class, 'index'])->name('certificate-number.index');
 Route::post('/certificate-number/continue', [CertificateNumberController::class, 'store'])
     ->name('certificate-number.store');
-    
+
 Route::post('/certificate-number/formats', [CertificateNumberController::class, 'saveFormat'])
+    ->middleware('throttle:10,1')
     ->name('certificate-number.formats.store');
 
 Route::get('/certificate-edit', [CertificateEditController::class, 'index'])
@@ -97,7 +98,14 @@ Route::post('/certificate-email', [
     ->middleware('throttle:10,1')
     ->name('certificate-email.send');
 
+Route::get('/certificate-email/{batchId}', [
+    CertificateExportController::class,
+    'emailStatus',
+])
+    ->middleware('throttle:30,1')
+    ->name('certificate-email.status');
+
 Route::delete('/certificate-number/formats/{format}', [
     CertificateNumberController::class,
     'destroyFormat',
-])->name('certificate-number.formats.destroy');
+])->middleware('throttle:20,1')->name('certificate-number.formats.destroy');

@@ -307,7 +307,7 @@
                         class="step-connector
                             {{ $stepNumber < $currentStep ? 'is-complete' : '' }}
                             {{ $animateConnectorForward ? 'just-completed' : '' }}
-                            {{ $animateConnectorBackward ? 'just-reversed' : '' }}"
+                            {{ $animateConnectorBackward ? 'just-reversed just-regressed' : '' }}"
                         aria-hidden="true"
                     >
                         <span></span>

@@ -66,7 +66,7 @@
                             type="button"
                             class="editor-toolbar-button"
                             id="addTextBox"
-                            title="{{ __('Add Text') }}"
+                            title="{{ __('Add Text Box') }}"
                         >
                             <span class="toolbar-icon">T</span>
                         </button>

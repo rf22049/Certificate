@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendCertificateEmailBatch;
 use App\Services\CertificatePdfGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use setasign\Fpdi\PdfParser\StreamReader;
 use setasign\Fpdi\Tfpdf\Fpdi;
@@ -33,6 +37,10 @@ class CertificateExportTest extends TestCase
             'year' => 2025,
             'number' => 21,
         ]);
+        $this->assertDatabaseHas('certificate_number_sequences', [
+            'year' => 2025,
+            'last_number' => 22,
+        ]);
     }
 
     public function test_pdf_generator_uses_the_recipient_specific_text_box(): void
@@ -41,7 +49,6 @@ class CertificateExportTest extends TestCase
         $template = session('template');
         $template['path'] = Storage::disk('local')->path($template['path']);
         $recipient = ['name' => 'Ayu Lestari', 'note' => 'Peserta'];
-        $numberSettings = ['year' => 2025, 'month' => 7, 'start_number' => 21];
         $editSettings = [
             'syncTextBoxes' => false,
             'global' => [
@@ -71,8 +78,8 @@ class CertificateExportTest extends TestCase
             $template,
             $recipient,
             0,
-            $numberSettings,
             $editSettings,
+            '21/07/2025',
         );
         $editSettings['individual'][0]['textBoxes'][0]['content'] = 'Teks berbeda';
         $editSettings['individual'][0]['textBoxes'][0]['x'] = 75;
@@ -81,8 +88,8 @@ class CertificateExportTest extends TestCase
             $template,
             $recipient,
             0,
-            $numberSettings,
             $editSettings,
+            '21/07/2025',
         );
 
         $this->assertNotSame($original, $changed);
@@ -100,36 +107,22 @@ class CertificateExportTest extends TestCase
             'note' => '',
         ];
 
-        $numberSettings = [
-            'year' => 2025,
-            'month' => 7,
-            'start_number' => 21,
-            'fields' => [
-                [
-                    'label' => 'Number',
-                    'type' => 'number',
-                    'value' => '',
-                ],
-            ],
-            'separator' => '/',
-        ];
-
         $generator = app(CertificatePdfGenerator::class);
 
         $firstCertificate = $generator->generateOne(
             $template,
             $recipient,
             0,
-            $numberSettings,
             [],
+            '21/07/2025',
         );
 
         $secondCertificate = $generator->generateOne(
             $template,
             $recipient,
             1,
-            $numberSettings,
             [],
+            '22/07/2025',
         );
 
         $this->assertNotSame(
@@ -236,6 +229,101 @@ class CertificateExportTest extends TestCase
         $response->assertNotFound();
     }
 
+    public function test_email_export_queues_a_batch_and_stores_its_session_status(): void
+    {
+        Queue::fake([SendCertificateEmailBatch::class]);
+        $this->withImageTemplate();
+        $this->withExportSession(
+            session('template')['path'],
+            'image/png',
+            [
+                ['name' => 'Ayu Lestari', 'email' => 'ayu@example.com'],
+            ],
+        );
+
+        $response = $this->postJson(route('certificate-email.send'), [
+            'recipientIndices' => [0],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('queuedCount', 1)
+            ->assertJsonPath('status', 'queued');
+
+        $batchId = $response->json('batchId');
+
+        $this->withSession([
+            'certificate_email_batches' => [$batchId],
+        ]);
+        $this->getJson(route('certificate-email.status', $batchId))
+            ->assertOk()
+            ->assertJsonPath('status', 'queued');
+        Queue::assertPushed(SendCertificateEmailBatch::class);
+    }
+
+    public function test_email_batch_status_is_not_visible_to_another_session(): void
+    {
+        $batchId = 'c4e6f80b-63e6-40c3-8f5e-736a489d0b1c';
+        Cache::put('certificate-email-batch:'.$batchId, [
+            'status' => 'queued',
+            'total' => 1,
+            'sent_count' => 0,
+            'failed_recipients' => [],
+        ], now()->addDay());
+
+        $this->getJson(route('certificate-email.status', $batchId))
+            ->assertNotFound();
+    }
+
+    public function test_email_batch_reports_a_recipient_when_delivery_fails(): void
+    {
+        Storage::fake('local');
+        $templatePath = UploadedFile::fake()->image('template.png', 1200, 800)
+            ->store('certificate-templates', 'local');
+        $batchId = 'c4e6f80b-63e6-40c3-8f5e-736a489d0b1c';
+        $batchDirectory = 'certificate-email-batches/'.$batchId;
+        $templateSnapshot = $batchDirectory.'/template.png';
+        $payloadPath = $batchDirectory.'/payload.json';
+        $templateContents = file_get_contents(
+            Storage::disk('local')->path($templatePath),
+        );
+        Storage::disk('local')->put($templateSnapshot, $templateContents);
+        Storage::disk('local')->put($payloadPath, json_encode([
+            'template' => [
+                'path' => Storage::disk('local')->path($templateSnapshot),
+                'mime' => 'image/png',
+            ],
+            'editSettings' => [],
+            'recipients' => [[
+                'index' => 0,
+                'recipient' => ['name' => 'Ayu Lestari'],
+                'email' => 'ayu@example.com',
+                'certificateNumber' => 'CERT-21',
+            ]],
+        ], JSON_THROW_ON_ERROR));
+        Cache::put('certificate-email-batch:'.$batchId, [
+            'status' => 'queued',
+            'total' => 1,
+            'sent_count' => 0,
+            'failed_recipients' => [],
+        ], now()->addDay());
+        Mail::shouldReceive('send')
+            ->once()
+            ->andThrow(new \RuntimeException('SMTP unavailable.'));
+
+        (new SendCertificateEmailBatch($batchDirectory, $batchId))
+            ->handle(app(CertificatePdfGenerator::class));
+
+        $this->assertSame(
+            'completed_with_errors',
+            Cache::get('certificate-email-batch:'.$batchId)['status'],
+        );
+        $this->assertSame(
+            [['index' => 0, 'name' => 'Ayu Lestari']],
+            Cache::get('certificate-email-batch:'.$batchId)['failed_recipients'],
+        );
+        Storage::disk('local')->assertMissing($payloadPath);
+    }
+
     private function withImageTemplate(): void
     {
         Storage::fake('local');
@@ -247,21 +335,27 @@ class CertificateExportTest extends TestCase
 
     private function withExportSession(string $templatePath, string $mime, ?array $recipients = null): void
     {
+        $recipients = $recipients ?? [
+            ['name' => 'Ayu Lestari', 'note' => 'Peserta'],
+            ['name' => 'Bima Öztürk', 'note' => 'Panitia'],
+        ];
+
         $this->withSession([
             'template' => [
                 'source' => 'upload',
                 'path' => $templatePath,
                 'mime' => $mime,
             ],
-            'recipients' => $recipients ?? [
-                ['name' => 'Ayu Lestari', 'note' => 'Peserta'],
-                ['name' => 'Bima Öztürk', 'note' => 'Panitia'],
-            ],
+            'recipients' => $recipients,
             'certificate_number_settings' => [
                 'year' => 2025,
                 'month' => 7,
                 'start_number' => 21,
             ],
+            'certificate_numbers' => array_map(
+                static fn (int $offset): string => 'CERT-'.(21 + $offset),
+                array_keys($recipients),
+            ),
             'certificate_edit_settings' => [
                 'syncTextBoxes' => false,
                 'global' => [

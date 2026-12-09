@@ -22,6 +22,7 @@ class CertificateReviewTest extends TestCase
                 ['name' => 'Ayu Lestari', 'note' => 'Peserta'],
                 ['name' => 'Bima Putra', 'note' => 'Panitia'],
             ],
+            'certificate_numbers' => ['CERT-21', 'CERT-22'],
             'certificate_number_settings' => [
                 'year' => 2025,
                 'month' => 7,

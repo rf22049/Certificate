@@ -2,18 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendCertificateEmailBatch;
+use App\Models\CertificateNumberSequence;
 use App\Services\CertificatePdfGenerator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use ZipArchive;
-use Illuminate\Http\JsonResponse;
-use App\Jobs\SendCertificateEmailBatch;
-use Illuminate\Support\Str;
 
 class CertificateExportController extends Controller
 {
@@ -66,6 +68,8 @@ class CertificateExportController extends Controller
         if ($archivePath === false) {
             throw new RuntimeException(__('Unable to create the certificate archive.'));
         }
+
+        $archive = null;
 
         try {
             $archive = new ZipArchive;
@@ -122,6 +126,10 @@ class CertificateExportController extends Controller
                 count($export['recipients']),
             );
         } catch (Throwable $exception) {
+            if ($archive instanceof ZipArchive) {
+                $archive->close();
+            }
+
             if (is_file($archivePath)) {
                 unlink($archivePath);
             }
@@ -187,6 +195,7 @@ class CertificateExportController extends Controller
 
         $batchId = Str::uuid()->toString();
         $batchDirectory = 'certificate-email-batches/'.$batchId;
+        $statusCacheKey = 'certificate-email-batch:'.$batchId;
 
         $templateExtension = match ($export['template']['mime']) {
             'application/pdf' => 'pdf',
@@ -201,6 +210,20 @@ class CertificateExportController extends Controller
         $payloadPath = $batchDirectory.'/payload.json';
 
         try {
+            Cache::put($statusCacheKey, [
+                'status' => 'queued',
+                'total' => count($selectedRecipients),
+                'sent_count' => 0,
+                'failed_recipients' => [],
+            ], now()->addDay());
+            $batchIds = $request->session()->get('certificate_email_batches', []);
+            $batchIds = is_array($batchIds) ? $batchIds : [];
+            $batchIds[] = $batchId;
+            $request->session()->put(
+                'certificate_email_batches',
+                array_slice(array_values(array_unique($batchIds)), -20),
+            );
+
             Storage::disk('local')->makeDirectory($batchDirectory);
 
             // Keep a private copy so changing or resetting the active template
@@ -247,9 +270,10 @@ class CertificateExportController extends Controller
                 );
             }
 
-            SendCertificateEmailBatch::dispatch($batchDirectory);
+            SendCertificateEmailBatch::dispatch($batchDirectory, $batchId);
 
         } catch (Throwable $exception) {
+            Cache::forget($statusCacheKey);
             Storage::disk('local')->deleteDirectory($batchDirectory);
 
             report($exception);
@@ -261,10 +285,42 @@ class CertificateExportController extends Controller
 
         return response()->json([
             'success' => true,
+            'batchId' => $batchId,
+            'status' => 'queued',
+            'statusUrl' => route('certificate-email.status', $batchId),
             'queuedCount' => count($selectedRecipients),
             'message' => __('Queued :count certificate email(s). They will be sent one by one.', [
                 'count' => count($selectedRecipients),
             ]),
+        ]);
+    }
+
+    public function emailStatus(Request $request, string $batchId): JsonResponse
+    {
+        abort_unless(Str::isUuid($batchId), 404);
+
+        $batchStatus = Cache::get('certificate-email-batch:'.$batchId);
+        $sessionBatchIds = $request->session()->get(
+            'certificate_email_batches',
+            [],
+        );
+
+        abort_unless(
+            is_array($batchStatus)
+                && is_array($sessionBatchIds)
+                && in_array($batchId, $sessionBatchIds, true),
+            404,
+        );
+
+        return response()->json([
+            'status' => $batchStatus['status'],
+            'total' => $batchStatus['total'],
+            'sentCount' => $batchStatus['sent_count'],
+            'failedCount' => count($batchStatus['failed_recipients']),
+            'failedRecipientNames' => array_column(
+                $batchStatus['failed_recipients'],
+                'name',
+            ),
         ]);
     }
 
@@ -379,7 +435,7 @@ class CertificateExportController extends Controller
     /**
      * Record every certificate number used in the exported batch.
      *
-     * @param array{year: int, start_number: int} $numberSettings
+     * @param  array{year: int, start_number: int}  $numberSettings
      */
     private function recordNumberUsage(
         array $numberSettings,
@@ -410,14 +466,24 @@ class CertificateExportController extends Controller
                 $usages,
             );
 
-            DB::table('certificate_number_sequences')
+            CertificateNumberSequence::query()->insertOrIgnore([
+                'year' => $year,
+                'last_number' => 0,
+                'created_at' => $usedAt,
+                'updated_at' => $usedAt,
+            ]);
+
+            $sequence = CertificateNumberSequence::query()
                 ->where('year', $year)
-                ->update([
-                    'last_number' => DB::raw(
-                        'MAX(last_number, '.$endNumber.')'
-                    ),
-                    'updated_at' => $usedAt,
-                ]);
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $sequence->last_number = max(
+                (int) $sequence->last_number,
+                $endNumber,
+            );
+            $sequence->updated_at = $usedAt;
+            $sequence->save();
         });
     }
 }

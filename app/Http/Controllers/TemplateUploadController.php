@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class TemplateUploadController extends Controller
@@ -152,7 +153,7 @@ class TemplateUploadController extends Controller
             Storage::disk('local')->delete($previousTemplate['path']);
         }
 
-        return redirect()->route('home')->with('template_toast', __('Template uploaded successfully.'));
+        return redirect()->route('home')->with('template_toast', __('Template uploaded successfully!'));
     }
 
     public function select(string $id, Request $request): RedirectResponse
@@ -265,8 +266,8 @@ class TemplateUploadController extends Controller
         abort_unless(is_file($sourcePath), 404);
 
         $extension = strtolower($template['extension'] ?? 'png');
-        $galleryId = (string) \Illuminate\Support\Str::uuid();
-        $galleryPath = 'certificate-template-gallery/' . $galleryId . '.' . $extension;
+        $galleryId = (string) Str::uuid();
+        $galleryPath = 'certificate-template-gallery/'.$galleryId.'.'.$extension;
 
         $saved = Storage::disk('local')->put(
             $galleryPath,
